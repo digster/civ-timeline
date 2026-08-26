@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Atlas of Civilizations — 3500 BCE to today</title>
+  <meta name="description" content="An animated map of every recorded civilization, from Sumer to the modern age." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>" />
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Map stage: canvases + DOM overlay are injected here by Stage -->
+    <div id="stage" class="stage" role="img"
+         aria-label="World map showing the territories of civilizations at the selected year"></div>
+
+    <header class="hud hud--top">
+      <div class="year-readout">
+        <span id="year-value" class="year-readout__value">3500 BCE</span>
+        <span id="era-label" class="year-readout__era">Bronze Age</span>
+      </div>
+      <button id="credits-toggle" class="icon-button" aria-expanded="false"
+              aria-controls="credits-panel" title="About &amp; image credits">
+        <span aria-hidden="true">ⓘ</span>
+        <span class="sr-only">About and image credits</span>
+      </button>
+    </header>
+
+    <!-- Live-updating list of civilizations on screen -->
+    <aside id="legend" class="legend" aria-label="Civilizations on the map now"></aside>
+
+    <!-- Detail card for the hovered or selected civilization -->
+    <aside id="inspector" class="inspector" hidden aria-live="polite"></aside>
+
+    <!-- Banner announcing the event currently animating -->
+    <div id="event-banner" class="event-banner" aria-live="polite"></div>
+
+    <footer class="controls">
+      <div class="controls__row">
+        <button id="play" class="play-button" aria-label="Play">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path id="play-icon" d="M8 5v14l11-7z" fill="currentColor" />
+          </svg>
+        </button>
+
+        <div class="controls__speed">
+          <label for="speed" class="sr-only">Playback speed</label>
+          <select id="speed" class="speed-select">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+            <option value="8">8×</option>
+          </select>
+        </div>
+
+        <div id="timeline" class="timeline">
+          <div class="timeline__eras" id="timeline-eras" aria-hidden="true"></div>
+          <div class="timeline__ticks" id="timeline-ticks" aria-hidden="true"></div>
+          <div class="timeline__events" id="timeline-events" aria-hidden="true"></div>
+          <div class="timeline__progress" id="timeline-progress"></div>
+          <div id="scrubber" class="timeline__scrubber" tabindex="0" role="slider"
+               aria-label="Year" aria-valuemin="-3500" aria-valuemax="2025"
+               aria-valuenow="-3500" aria-valuetext="3500 BCE"></div>
+        </div>
+      </div>
+    </footer>
+
+    <div id="credits-panel" class="credits" hidden></div>
+
+    <div id="loading" class="loading">
+      <div class="loading__spinner" aria-hidden="true"></div>
+      <p>Loading five and a half thousand years…</p>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "name": "civ-timeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An animated map of every recorded civilization, from Sumer to the modern age.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "BASE_PATH=/ vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "data:basemap": "tsx scripts/fetch-basemap.ts",
+    "data:build": "tsx scripts/build-data.ts",
+    "media:find": "tsx scripts/find-media.ts",
+    "media:fetch": "tsx scripts/fetch-media.ts",
+    "data:emblems": "tsx scripts/build-emblems.ts",
+    "data:all": "npm run data:basemap && npm run data:emblems && npm run data:build"
+  },
+  "dependencies": {
+    "d3-geo": "^3.1.1",
+    "topojson-client": "^3.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/d3-geo": "^3.1.0",
+    "@types/node": "^26.3.0",
+    "@types/topojson-client": "^3.1.5",
+    "sharp": "^0.35.3",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "vitest": "^2.1.8"
+  }
+}

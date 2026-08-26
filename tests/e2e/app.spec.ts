@@ -1,0 +1,161 @@
+/**
+ * Browser tests. These cover what unit tests structurally cannot: that the
+ * canvas actually paints, that playback advances real time, and that pointer
+ * scrubbing moves the year.
+ *
+ * Canvas content is verified by SAMPLING PIXELS rather than by screenshot
+ * comparison — the map is animated and anti-aliased, so image diffs would be
+ * flaky, while "is there coloured territory where there should be" is stable.
+ */
+import { test, expect, type Page } from '@playwright/test';
+
+/** Read the clock via the scrubber's ARIA value, which updates synchronously. */
+async function currentYear(page: Page): Promise<number> {
+  const v = await page.locator('#scrubber').getAttribute('aria-valuenow');
+  return Number(v);
+}
+
+/** Count non-transparent pixels on a layer — proof that it actually painted. */
+async function paintedPixels(page: Page, layer: string): Promise<number> {
+  return page.evaluate((cls) => {
+    const canvas = document.querySelector<HTMLCanvasElement>(`.stage-layer--${cls}`);
+    if (!canvas) return -1;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return -1;
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let n = 0;
+    // Sample every 40th pixel; exact counts are irrelevant, presence is not.
+    for (let i = 3; i < data.length; i += 4 * 40) if (data[i] > 8) n++;
+    return n;
+  }, layer);
+}
+
+test.beforeEach(async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(e.message));
+  (page as unknown as { __errors: string[] }).__errors = errors;
+
+  await page.goto('/');
+  await expect(page.locator('#loading')).toHaveClass(/loading--hidden/, { timeout: 20_000 });
+});
+
+test.afterEach(async ({ page }) => {
+  const errors = (page as unknown as { __errors: string[] }).__errors ?? [];
+  expect(errors, `console errors:\n${errors.join('\n')}`).toEqual([]);
+});
+
+test('loads and paints the basemap and territories', async ({ page }) => {
+  await expect(page).toHaveTitle(/Atlas of Civilizations/);
+  expect(await paintedPixels(page, 'basemap')).toBeGreaterThan(100);
+  // Sumer and Aboriginal Australia exist at 3500 BCE, so territory must paint.
+  expect(await paintedPixels(page, 'territory')).toBeGreaterThan(0);
+});
+
+test('starts at the beginning of the timeline', async ({ page }) => {
+  expect(await currentYear(page)).toBe(-3500);
+  await expect(page.locator('#year-value')).toHaveText('3,500 BCE');
+  await expect(page.locator('#era-label')).toHaveText('Bronze Age');
+});
+
+test('play advances the year and pause stops it', async ({ page }) => {
+  const before = await currentYear(page);
+  await page.locator('#play').click();
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Pause');
+
+  await expect.poll(() => currentYear(page), { timeout: 8_000 })
+    .toBeGreaterThan(before + 10);
+
+  await page.locator('#play').click();
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play');
+  const paused = await currentYear(page);
+  await page.waitForTimeout(600);
+  expect(await currentYear(page)).toBe(paused);
+});
+
+test('clicking the timeline seeks to that year', async ({ page }) => {
+  const track = page.locator('#timeline');
+  const box = (await track.boundingBox())!;
+  // 75% along the track is the 1500 CE segment boundary by construction.
+  await page.mouse.click(box.x + box.width * 0.75, box.y + box.height / 2);
+  expect(await currentYear(page)).toBeGreaterThan(1400);
+  expect(await currentYear(page)).toBeLessThan(1600);
+});
+
+test('dragging the scrubber changes the year', async ({ page }) => {
+  const track = page.locator('#timeline');
+  const box = (await track.boundingBox())!;
+  const scrubber = page.locator('#scrubber');
+  const start = (await scrubber.boundingBox())!;
+
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2, { steps: 12 });
+  await page.mouse.up();
+
+  const year = await currentYear(page);
+  // Halfway along the track is the 500 CE boundary.
+  expect(year).toBeGreaterThan(300);
+  expect(year).toBeLessThan(700);
+});
+
+test('keyboard controls the scrubber', async ({ page }) => {
+  await page.locator('#scrubber').focus();
+  await page.keyboard.press('End');
+  expect(await currentYear(page)).toBe(2025);
+  await page.keyboard.press('Home');
+  expect(await currentYear(page)).toBe(-3500);
+  await page.keyboard.press('ArrowRight');
+  expect(await currentYear(page)).toBe(-3490);
+  await page.keyboard.press('Shift+ArrowRight');
+  expect(await currentYear(page)).toBe(-3390);
+});
+
+test('renders many civilizations and events at a dense year', async ({ page }) => {
+  const track = page.locator('#timeline');
+  const box = (await track.boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.675, box.y + box.height / 2); // ~1200 CE
+
+  const year = await currentYear(page);
+  expect(year).toBeGreaterThan(1100);
+
+  // The high middle ages should show a crowded map.
+  await expect.poll(() => page.locator('.legend__item:visible').count()).toBeGreaterThan(10);
+  await expect.poll(() => page.locator('.civ-badge:visible').count()).toBeGreaterThan(10);
+  expect(await paintedPixels(page, 'territory')).toBeGreaterThan(50);
+});
+
+test('selecting a civilization opens the inspector', async ({ page }) => {
+  const track = page.locator('#timeline');
+  const box = (await track.boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.675, box.y + box.height / 2);
+
+  // Rendering is coalesced into an animation frame, so the legend still holds
+  // the previous year's rows for a beat after the seek. Wait for it to settle
+  // before picking a row, or we resolve a locator that is about to be hidden.
+  await expect.poll(() => page.locator('.legend__item:visible').count())
+    .toBeGreaterThan(10);
+
+  await page.locator('.legend__item:visible').first().click();
+  const inspector = page.locator('#inspector');
+  await expect(inspector).toBeVisible();
+  await expect(inspector.locator('.inspector__name')).not.toBeEmpty();
+  await expect(inspector.locator('.inspector__summary')).not.toBeEmpty();
+});
+
+test('credits panel opens and reports provenance', async ({ page }) => {
+  await page.locator('#credits-toggle').click();
+  const credits = page.locator('#credits-panel');
+  await expect(credits).toBeVisible();
+  await expect(credits).toContainText('Natural Earth');
+  await expect(credits).toContainText('stylised approximations');
+});
+
+test('playing to the end stops cleanly at 2025', async ({ page }) => {
+  await page.locator('#scrubber').focus();
+  await page.keyboard.press('End');
+  await page.locator('#play').click();
+  // Play() from the end restarts at the beginning rather than doing nothing.
+  expect(await currentYear(page)).toBe(-3500);
+  await page.locator('#play').click();
+});

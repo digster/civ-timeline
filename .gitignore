@@ -1,0 +1,22 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+.env
+.env.*
+!.env.example
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+/tests/**/*-snapshots/
+*.png
+!public/**/*.png
+
+# Media pipeline scratch
+.media-cache/
+
+# Raw output of the Commons finder; data/media.pinned.json is the curated
+# source of truth and IS committed.
+data/media.proposed.json

@@ -1,0 +1,140 @@
+/**
+ * Proposes public-domain Wikimedia Commons images for each civilization.
+ *
+ * AUTHORING AID ONLY — its output is reviewed by a human and pinned into
+ * data/media.pinned.json. It never writes the manifest itself, for two reasons:
+ *
+ *   1. The licence filter is reliable; the SUBJECT filter is not. A search for
+ *      "Moai" returns a PD-licensed photo of a *Lego* moai. Licence metadata
+ *      cannot tell you the picture is wrong.
+ *   2. Commons files get renamed, replaced and deleted. Pinning exact titles
+ *      keeps builds reproducible.
+ *
+ * Usage: npm run media:find [civId ...]
+ */
+import { MEDIA_QUERIES } from '../data/media-queries';
+import { allCivilizations } from '../data/index';
+
+const API = 'https://commons.wikimedia.org/w/api.php';
+const UA = 'civ-timeline/0.1 (static educational map; contact via repo)';
+
+/** Licences we accept. Anything CC-BY / CC-BY-SA is rejected: attribution-only
+ *  reuse is fine legally but adds obligations we do not want to carry here. */
+const PD_LICENCES = /^(pd|cc-zero|cc0)/i;
+
+export interface Candidate {
+  title: string;
+  license: string;
+  licenseName: string;
+  artist: string;
+  sourceUrl: string;
+  thumbUrl: string;
+  width: number;
+  height: number;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Commons rate-limits anonymous clients aggressively. Retry 429/5xx with
+ * exponential backoff rather than dropping the civilization on the floor --
+ * a transient limit must not silently become "no image exists".
+ */
+async function fetchWithBackoff(url: URL, attempts = 5): Promise<Response> {
+  let delay = 1200;
+  for (let i = 0; i < attempts; i++) {
+    const res = await fetch(url, { headers: { 'User-Agent': UA } });
+    if (res.ok) return res;
+    if (res.status !== 429 && res.status < 500) {
+      throw new Error(`Commons search failed: ${res.status}`);
+    }
+    const retryAfter = Number(res.headers.get('retry-after'));
+    await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : delay);
+    delay *= 2;
+  }
+  throw new Error(`Commons search failed after ${attempts} attempts (rate limited)`);
+}
+
+function stripHtml(s: string): string {
+  return s.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+
+export async function search(query: string, limit = 12): Promise<Candidate[]> {
+  const url = new URL(API);
+  url.search = new URLSearchParams({
+    action: 'query', format: 'json',
+    generator: 'search', gsrsearch: query, gsrnamespace: '6',
+    gsrlimit: String(limit),
+    prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiurlwidth: '600',
+  }).toString();
+
+  const res = await fetchWithBackoff(url);
+  const data = await res.json() as any;
+  const pages = data?.query?.pages ?? {};
+
+  const out: Candidate[] = [];
+  for (const page of Object.values<any>(pages)) {
+    const ii = page.imageinfo?.[0];
+    if (!ii) continue;
+    const em = ii.extmetadata ?? {};
+    const license = em.License?.value ?? '';
+    if (!PD_LICENCES.test(license)) continue;
+    // Skip tiny or extreme-aspect files; they crop badly to a circular badge.
+    if (ii.width < 300 || ii.height < 300) continue;
+    const ratio = ii.width / ii.height;
+    if (ratio > 3 || ratio < 0.33) continue;
+
+    out.push({
+      title: page.title,
+      license,
+      licenseName: stripHtml(em.LicenseShortName?.value ?? license),
+      artist: stripHtml(em.Artist?.value ?? 'Unknown'),
+      sourceUrl: ii.descriptionurl ?? `https://commons.wikimedia.org/wiki/${encodeURIComponent(page.title)}`,
+      thumbUrl: ii.thumburl ?? ii.url,
+      width: ii.width, height: ii.height,
+    });
+  }
+  return out;
+}
+
+async function main() {
+  const only = process.argv.slice(2);
+  const ids = allCivilizations
+    .map((c) => c.id)
+    .filter((id) => only.length === 0 || only.includes(id));
+
+  const proposal: Record<string, Candidate | null> = {};
+
+  for (const id of ids) {
+    const query = MEDIA_QUERIES[id];
+    if (!query) {
+      process.stdout.write(`${id.padEnd(22)} NO QUERY\n`);
+      proposal[id] = null;
+      continue;
+    }
+    try {
+      const results = await search(query);
+      proposal[id] = results[0] ?? null;
+      const label = results[0]
+        ? `${results[0].license.padEnd(12)} ${results[0].title.replace(/^File:/, '').slice(0, 62)}`
+        : 'NO PD RESULT';
+      process.stdout.write(`${id.padEnd(22)} ${label}\n`);
+      // Be polite to the Commons API; anonymous limits are tight.
+      await sleep(700);
+    } catch (err) {
+      process.stdout.write(`${id.padEnd(22)} ERROR ${(err as Error).message}\n`);
+      proposal[id] = null;
+    }
+  }
+
+  const found = Object.values(proposal).filter(Boolean).length;
+  process.stdout.write(`\n${found}/${ids.length} civilizations have a public-domain candidate.\n`);
+  process.stdout.write('Review the titles above, then pin the good ones into data/media.pinned.json.\n');
+
+  // Emit a machine-readable proposal for the pinning step.
+  const { writeFile } = await import('node:fs/promises');
+  await writeFile('data/media.proposed.json', JSON.stringify(proposal, null, 2));
+  process.stdout.write('Wrote data/media.proposed.json\n');
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

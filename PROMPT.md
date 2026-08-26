@@ -1,0 +1,24 @@
+# Prompts
+
+## 2026-08-25 — Initial project request
+
+- i want to learn about all the recorded civilizations of the world till now through html animation.
+- it should be shown with a world map background, a timeline at the bottom, along with a play/pause button and a draggable seek mark on the timeline.
+- the areas occupied by the civilizations should be clearly shown on the map, if there are multiple civilizations at the same time, all of them should be shown.
+- the civilizations attacking each other, capturing, converting, relocating, declining through time etc should be shown by animations accordingly.
+- use representative images to show the civilizations.
+- the civilization and timeline data should be baked into some data format and our animation page should parse it.
+- on playing, the animation should start from the start of our timeline to the end and we can use our controls as well.
+- also, we will be hosting this site as static GitHub pages, so make sure it does not require a server to run.
+
+Clarifications given:
+- Dataset scope: ~80 civilizations, broad coverage.
+- Imagery: public-domain Wikimedia Commons photos where possible, falling back to original SVG emblems.
+- Setup: Vite + TypeScript + Vitest.
+- Style: dark cartographic.
+
+## 2026-08-25 — Implement the plan
+
+Implemented in full: scaffold, basemap, dataset (110 civilizations / 73 events),
+territory morphing, event choreography, timeline UI, media pipeline, tests,
+docs, and the GitHub Pages workflow.

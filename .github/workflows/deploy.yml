@@ -1,0 +1,59 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Allow one concurrent deployment; queued runs supersede in-progress ones.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Typecheck and unit tests gate the deploy. The dataset tests in
+      # particular guard content errors (bad chronology, inverted ring winding)
+      # that would otherwise ship as a silently broken map.
+      - run: npm run typecheck
+      - run: npm test
+
+      # The committed dataset is rebuilt from source so the deployed JSON can
+      # never drift from the authored TypeScript.
+      - run: npm run data:emblems
+      - run: npm run data:build
+
+      # `base` must match the repository name for Pages project sites.
+      - run: npm run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
