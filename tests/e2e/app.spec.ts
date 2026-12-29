@@ -565,6 +565,32 @@ test('the list says when there is more below', async ({ page }) => {
   await expect(list).not.toHaveClass(/legend--more/);
 });
 
+/**
+ * REGRESSION: on a busy machine several changes arrive in one delivery, oldest
+ * first. Reading the first left the list looking complete when it was not.
+ */
+test('the list goes by the latest news of what is in view', async ({ page }) => {
+  await page.addInitScript(() => {
+    const Native = window.IntersectionObserver;
+    window.IntersectionObserver = class extends Native {
+      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        const held: IntersectionObserverEntry[] = [];
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        super((entries, observer) => {
+          held.push(...entries);
+          clearTimeout(timer);
+          timer = setTimeout(() => callback(held.splice(0), observer), 400);
+        }, options);
+      }
+    };
+  });
+  await page.setViewportSize({ width: 1280, height: 620 });
+  await page.reload();
+  await expect(page.locator('#loading')).toHaveClass(/loading--hidden/);
+  await seekTo(page, 2020);
+  await expect(page.locator('#legend')).toHaveClass(/legend--more/);
+});
+
 /** Crowded emblems shrink to dots instead of burying one another. */
 for (const width of [390, 1440]) {
   test(`emblems do not pile up at ${width}px wide`, async ({ page }) => {

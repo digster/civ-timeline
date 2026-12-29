@@ -40,8 +40,9 @@ export class Legend {
     const end = document.createElement('div');
     end.className = 'legend__end';
     root.append(end);
-    new IntersectionObserver(([entry]) => {
-      root.classList.toggle('legend--more', !entry.isIntersecting);
+    new IntersectionObserver((entries) => {
+      // Several changes may arrive together, oldest first.
+      root.classList.toggle('legend--more', !entries[entries.length - 1].isIntersecting);
     }, { root }).observe(end);
   }
 
