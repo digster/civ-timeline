@@ -11,7 +11,7 @@ import './styles/main.css';
 
 import { Clock } from './core/clock';
 import { TimeScale, eraAt, formatYear } from './core/timescale';
-import { createViewStore, type Camera } from './core/store';
+import { createViewStore, type Camera, type ViewState } from './core/store';
 import { EventIndex, buildOverrides } from './core/eventState';
 import { loadDataset, type LoadedData } from './data/loader';
 import { MapProjection, clampCamera } from './geo/projection';
@@ -69,26 +69,22 @@ async function main() {
   }
   basemap.resize({ width: stage.width, height: stage.height }, stage.dpr);
 
-  const labels = new LabelLayer(stage.overlay, BASE, {
-    onHover: (id) => { view.set({ hoveredId: id }); requestRender(); },
-    onSelect: (id) => {
+  // Badges and legend rows are two handles on the same civilizations.
+  const focusCallbacks = {
+    onHover: (id: string | null) => { view.set({ hoveredId: id }); requestRender(); },
+    onSelect: (id: string) => {
       view.set({ selectedId: view.get().selectedId === id ? null : id });
       requestRender();
     },
-  });
+  };
+  const labels = new LabelLayer(stage.overlay, BASE, focusCallbacks);
 
   // ---- UI ----
   const yearValue = el('year-value');
   const eraLabel = el('era-label');
   const inspector = new Inspector(el('inspector'), BASE);
   const banner = new EventBanner(el('event-banner'));
-  const legend = new Legend(el('legend'), {
-    onHover: (id) => { view.set({ hoveredId: id }); requestRender(); },
-    onSelect: (id) => {
-      view.set({ selectedId: view.get().selectedId === id ? null : id });
-      requestRender();
-    },
-  });
+  const legend = new Legend(el('legend'), focusCallbacks);
 
   const timeline = new Timeline({
     root: el('timeline'),
@@ -136,6 +132,17 @@ async function main() {
     });
   }
 
+  /**
+   * The civilization to single out, if it is on the map at all. A selection is
+   * remembered while its civilization is out of view, but must not act: focus
+   * dims everything else, and focusing on something absent dims the whole map.
+   */
+  function focusOf({ hoveredId, selectedId }: Readonly<ViewState>): string | null {
+    const onMap = (id: string | null) => id !== null && scene.some((s) => s.civ.id === id);
+    if (onMap(hoveredId)) return hoveredId;
+    return onMap(selectedId) ? selectedId : null;
+  }
+
   function render(): void {
     const year = clock.year;
     const state = view.get();
@@ -149,7 +156,7 @@ async function main() {
     scene = buildScene(visibleIndex.at(year), year);
     const activeEvents = eventIndex.activeAt(year);
     const overrides = buildOverrides(activeEvents, (id) => byId.get(id), year);
-    const focusId = state.hoveredId ?? state.selectedId;
+    const focusId = focusOf(state);
 
     drawTerritories(stage.layers.territory, projection, scene, overrides, focusId);
 
@@ -281,6 +288,8 @@ async function main() {
       const factor = Math.exp(-ev.deltaY * 0.0016);
       moveCamera({ ...cam, scale: cam.scale * factor });
     }, { passive: false });
+
+    root.addEventListener('pointerleave', () => focusCallbacks.onHover(null));
 
     // Hover feedback over territories (not just badges).
     root.addEventListener('pointermove', (ev) => {

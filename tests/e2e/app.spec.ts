@@ -221,3 +221,32 @@ test('zooming in and back out leaves no ghost of the map behind', async ({ page 
   for (let i = 0; i < 7; i++) await page.mouse.wheel(0, 300);
   await expect.poll(() => paintedPixels(page, 'basemap')).toBe(before);
 });
+
+/** Dimming is how focus shows on the map, so read it off the badges. */
+const brightestBadge = (page: Page) => page.locator('.civ-badge:visible')
+  .evaluateAll((els) => Math.max(...els.map((el) => Number((el as HTMLElement).style.opacity))));
+
+/** REGRESSION: a pinned civilization kept the whole map dimmed after it ended. */
+test('a selection steps aside while its civilization is not on the map', async ({ page }) => {
+  await seekTo(page, -3000);
+  await page.locator('.legend__item:visible', { hasText: 'Sumer' }).click();
+  await expect(page.locator('.inspector__name')).toHaveText('Sumer');
+  await page.mouse.move(720, 4);
+
+  await seekTo(page, 1200);
+  await expect(page.locator('#inspector')).toBeHidden();
+  await expect.poll(() => brightestBadge(page)).toBe(1);
+
+  // Coming back to its lifetime picks the selection up again.
+  await seekTo(page, -3000);
+  await expect(page.locator('.inspector__name')).toHaveText('Sumer');
+});
+
+/** REGRESSION: with no leave handler, the last hovered territory stayed lit. */
+test('leaving the map ends the hover', async ({ page }) => {
+  await seekTo(page, 1200);
+  await page.mouse.move(1290, 500);
+  await expect(page.locator('#inspector')).toBeVisible();
+  await page.mouse.move(1290, 870);
+  await expect(page.locator('#inspector')).toBeHidden();
+});
