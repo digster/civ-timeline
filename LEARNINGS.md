@@ -82,6 +82,37 @@ error, no crash, just a missing animation nobody notices among 73 events. The
 loader therefore rejects it as an authoring error. This caught three genuine
 historical mistakes on first run (Kush/Egypt, Qin/Zhou, Talikota).
 
+**But check the whole animation, not its first instant.** The original rule only
+looked at the event's own year, and passed while 28 of the 73 events drew nothing:
+the loser of a conquest usually ends in that very year, so it was gone by the
+second frame. The same blind spot hid living peoples fading out by 2025.
+
+## `isPointInPath` transforms the path but not the point
+
+On a canvas scaled for a high-density display, `ctx.isPointInPath(path, x, y)`
+runs `path` through the current transform and compares it with raw device pixels.
+With CSS-pixel coordinates nothing is ever hit at a ratio of 2, while everything
+works at 1. Tests that only run at 1 cannot see it: use `deviceScaleFactor: 2`.
+
+## A Polygon's second ring is a hole
+
+Passing several territories as rings of one GeoJSON `Polygon` makes the later ones
+holes in the first. Use one polygon per land (`toGeometry()`), and a nonzero fill
+so overlapping parts merge instead of cancelling out.
+
+## Pacing has to match the axis
+
+The axis gives each segment a fixed share of the track. Playback in years per
+second ignores that and races through crowded centuries. Anything measured in years
+but meant for the eye (playback, event length) should be authored in seconds or
+track and converted.
+
+## Seed a tremor from time, never from a large constant
+
+The war shake used `sin(intensity * year * 12)`. With years in the thousands the
+phase leapt by hundreds of radians per frame while intensity changed, and stood
+still when it did not.
+
 ## Vite `base` and dev server paths
 
 `base: '/civ-timeline/'` makes the dev server serve under that subpath too,

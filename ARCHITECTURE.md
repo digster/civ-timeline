@@ -24,11 +24,14 @@ content error fails the build rather than the page.
 ## Runtime data flow
 
 ```
-Clock (rAF)  --year-->  render()
-                          |-- ActiveIndex.at(year)      which civs exist now
+load     dataset -> validate -> deriveLifecycle()     when each civ is DRAWN
+                                  |
+Clock (rAF)  --year-->  render()  v
+                          |-- visibleIndex.at(year)     who is on the map
+                          |-- buildScene()              shapes, anchor, size; largest first
                           |-- EventIndex.activeAt(year) which events animate now
                           |-- buildOverrides()          events -> per-civ visual state
-                          |-- shapesAt(civ, year)       keyframes -> drawable rings
+                          |-- livingIndex.at(year)      who is alive -> legend
                           v
                     canvas layers + DOM overlay
 ```
@@ -37,23 +40,39 @@ Clock (rAF)  --year-->  render()
 frame loop. While paused nothing redraws, which matters because most viewers
 spend most of their time parked on a year reading.
 
+The scene is built once per frame and shared by the territory layer, the badges
+and the pointer, so what you click is exactly what is drawn.
+
+### Living, and on the map, are different things
+
+An event plays forward from its true year, and the civilization it destroys often
+ends in that very year. Drawing strictly by lifespan therefore removes the subject
+before the first frame of its own downfall. `src/core/lifecycle.ts` derives a
+display window at load: a civilization finished off by an event stays at full
+strength until it, then fades with it (at most `AFTERLIFE` years past its end).
+Reaching either edge of the timeline is not a beginning or an end, so nothing
+fades there. The map uses `visibleIndex`; the legend uses `livingIndex` and so
+only ever lists the living.
+
 ## Layers, and why they are split
 
 | Layer | Tech | Redraws |
 |---|---|---|
-| Basemap | canvas, cached offscreen bitmap | only when the camera moves |
-| Territories | canvas | every frame |
+| Basemap | canvas, cached bitmap | only when the camera moves |
+| Territories | canvas, clipped to a cached land mask | every frame |
 | Event FX | canvas | every frame |
 | Emblems, labels, panels | **DOM** | only on change |
 
 Canvas handles dozens of filled polygons per frame. DOM handles the badges,
-because text layout, ellipsis, hover hit-testing and screen-reader access are
-free there and painful on canvas — and only ~10–25 badges exist at once.
+because text layout and hover are free there and painful on canvas, and only
+~10–25 exist at once. Badges are for the pointer only: the legend offers the same
+civilizations as real buttons, so they stay out of the tab order.
 
-The basemap is ~10k coastline vertices; re-running `geoPath` over it at 60fps
-would dominate the frame budget for a picture that only changes when you zoom.
-So it renders once into an offscreen canvas keyed by viewport+camera and is
-blitted thereafter (`src/geo/basemap.ts`).
+Painting the 50m coastline takes tens of milliseconds, too long for every frame
+of a pan. Pan and zoom only scale and shift the finished picture, so
+`src/geo/cameraRaster.ts` moves the last bitmap while a gesture is in progress and
+repaints it sharp once the camera has rested for 140 ms. The land mask that trims
+territories to the coast works the same way.
 
 ## Three decisions that drive everything
 
@@ -71,13 +90,18 @@ every frame in between. `src/geo/territory.ts` uses two tiers:
 tier 1 is the default path rather than a lucky accident. A unit test enforces
 the constant vertex count.
 
+Lands apart from the heartland are **holdings**, not extra rings. Each has its own
+dates and keyframes and fades in and out on its own, so an empire can win India
+and lose America without its whole outline cross-dissolving. The badge and the
+ends of event arrows always sit on the heartland.
+
 ### 2. Event duration is a presentation value, not history
 
-The timeline spans 5,525 years in ~3.7 minutes of playback: one year is ~43 ms.
-A battle rendered at its true duration would be a single invisible frame. So
-every event carries `visualDuration` (typically 30–300 timeline-years) purely so
-it can be seen. The inspector and event chip always show the **true** year, so
-nothing false is asserted. See `src/core/eventState.ts`.
+The timeline spans 5,525 years in 4 minutes, so a year lasts 24 to 114 ms. A
+battle rendered at its true duration would be a few invisible frames. Events are
+therefore authored with `seconds`, their time on screen at normal speed, and the
+bake step converts that into `visualDuration` in years for that point on the axis.
+The event chip always shows the **true** year, so nothing false is asserted.
 
 ### 3. The timeline axis is piecewise, not linear
 
@@ -86,6 +110,10 @@ crowded last millennium. `src/core/timescale.ts` splits the axis into four
 segments, each allocated a fixed *fraction of the track* regardless of how many
 years it contains. The mapping stays monotonic and exactly invertible, so
 scrubbing remains frame-accurate.
+
+Playback follows the same axis: `trackPace()` in `src/core/clock.ts` moves the
+handle at a constant speed, a minute per segment. Advancing by years instead would
+spend 100 seconds on the Bronze Age and 21 on everything since 1500.
 
 ## Gotchas that have already bitten
 
@@ -103,8 +131,18 @@ These are load-bearing; removing the guards will silently break the map.
 - **`0` is a valid `requestAnimationFrame` timestamp** — using it as a "no
   previous frame" sentinel traps the clock in its warm-up branch. `Clock` uses
   `null`.
+- **`isPointInPath` mixes units** — it transforms the path by the context's matrix
+  but not the point, so on a DPR-scaled canvas nothing is ever hit. Picking is
+  done on the globe with `geoContains` instead (`src/geo/picking.ts`). Guarded by
+  browser tests at pixel ratios 1 and 2.
+- **The second ring of a GeoJSON Polygon is a hole** — separate lands must be
+  separate polygons. Always go through `toGeometry()`.
+- **A blit does not erase** — the globe leaves the canvas corners transparent, so
+  the basemap must be cleared before redrawing or old coastlines show through.
 - **A lon/lat blob cannot wrap the antimeridian** — it gets clamped flat against
   the map edge. Guarded by a test; Russia legitimately touches 180°.
+- **Screen lines go the wrong way round the world** when a journey is shorter
+  across the date line. Event lines go through `buildRoute()` (`src/geo/route.ts`).
 - **Frame delta must be clamped** (0.1 s) or returning to a backgrounded tab
   teleports centuries forward in one frame.
 
@@ -112,10 +150,10 @@ These are load-bearing; removing the guards will silently break the map.
 
 ```bash
 npm install
-npm run data:all     # basemap + emblems + dataset  (run once after clone)
+npm run data:all     # regenerate public/ (committed, so not needed after cloning)
 npm run dev          # http://localhost:5173, served from / via BASE_PATH=/
 npm test             # vitest: logic + dataset integrity
-npm run test:e2e     # playwright: real browser, canvas pixel sampling
+npm run test:e2e     # playwright: real browser, canvas pixel sampling, phone size
 npm run build        # typecheck + production bundle into dist/
 ```
 
@@ -131,9 +169,19 @@ npm run data:build   # re-bakes and re-validates
 npm test             # dataset tests catch chronology and geometry errors
 ```
 
-The validator rejects events whose actors are not alive in that year. This is
-deliberate: such an event renders as *nothing at all*, which is invisible among
-73 events, so it is treated as an authoring error rather than a silent no-op.
+CI fails if `public/` does not match what the sources bake to, so commit both.
+
+The validator rejects events that would draw nothing: an actor who is not alive in
+that year, a war, conquest or journey with only one end, or an animation that runs
+past the end of the timeline. Each would be invisible among 73 events, so they are
+authoring errors rather than silent no-ops.
+
+Territories are clipped to the coastline, so outlines may spill generously into
+the sea; what matters is not spilling onto someone else's shore. Set
+`maritime: true` for cultures whose territory *is* the sea. For lands overseas use
+`holding(name, start, end, ...steps)`. Radii in `blob()` and `holding()` are
+distances (one unit is ~111 km), not degrees of longitude, and a positive `rotate`
+turns counter-clockwise.
 
 ### Refreshing imagery
 
@@ -147,7 +195,8 @@ npm run data:build   # bake credits into the dataset
 The find step is an **authoring aid only**. A valid public-domain licence says
 nothing about whether the picture shows the right thing: real observed results
 included a Madrid beer factory for al-Andalus and Italian prisoners of war for
-Kanem-Bornu. `scripts/pin-media.ts` records every rejection with its reason.
+Kanem-Bornu. `scripts/pin-media.ts` records every rejection with its reason, and
+holds the images picked by hand where the search kept missing.
 
 ## Key files
 
@@ -155,9 +204,14 @@ Kanem-Bornu. `scripts/pin-media.ts` records every rejection with its reason.
 |---|---|
 | `src/data/schema.ts` | The contract between authoring, build and runtime |
 | `src/data/loader.ts` | Validation — semantic, not just structural |
-| `src/geo/territory.ts` | Keyframe interpolation and lifecycle opacity |
+| `src/core/lifecycle.ts` | When a civilization is drawn, versus when it lived |
+| `src/geo/territory.ts` | Keyframe interpolation, holdings and opacity |
+| `src/geo/scene.ts` | The per-frame picture shared by drawing, badges and picking |
+| `src/geo/cameraRaster.ts` | Why panning is fast |
+| `src/ui/mapControls.ts` | Pan, pinch, wheel, hover and tap in one place |
 | `src/core/timescale.ts` | Piecewise year↔pixel mapping |
 | `src/core/eventState.ts` | Event timing envelope and per-civ overrides |
-| `src/geo/path2d.ts` | Why nothing uses the implicit canvas path |
+| `src/geo/path2d.ts` | Why territories never use the implicit canvas path |
+| `scripts/bake.ts` | Sources to dataset; shared by the build and the tests |
 | `data/geometry.ts` | `blob()` — constant vertex count, clockwise winding |
 | `scripts/pin-media.ts` | The curation record for every image decision |
