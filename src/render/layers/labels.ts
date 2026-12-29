@@ -2,7 +2,7 @@
  * Emblem + name badges for the civilizations currently on the map.
  *
  * DOM, not canvas: text layout, ellipsis and hover targets are all free here and
- * all painful on canvas, and there are never more than about 75 badges at once.
+ * all painful on canvas, and there are never more than about 90 badges at once.
  *
  * Badges are for the pointer only. The legend lists the same civilizations as
  * real buttons, so putting these in the tab order as well would make keyboard

@@ -150,3 +150,26 @@ A list of 146 civilizations looks complete. Asking instead "is anyone drawn at D
 year by year?" showed it empty from 550 to 1225, and Rome from 1075 to 1875. When
 judging coverage, sample the output at places that matter; the missing entries are by
 definition not in the list you are reading.
+
+## Tap like a finger when testing touch
+
+Playwright's `touchscreen.tap()` lifts within a millisecond, before the app has drawn a
+single frame. A real finger rests for 50 to 100 ms, so the app gets to react to the
+touch before the tap. Tapping a crowd worked in most test runs and would have failed
+for every real person: `pointerenter` fires for touch as well, the dot under the finger
+took the focus and grew, and the tap then counted as squarely on it. Use `fingerTap()`
+in `tests/e2e/app.spec.ts`, and ignore hover when `pointerType` is `touch`.
+
+The lucky passes were the only warning. A test that fails one time in four is
+reporting something; find out what before adding a longer wait.
+
+## Wait for a frame before waiting for animations
+
+The app draws on the next frame after input. `document.getAnimations()` asked straight
+after a key press is empty, not because everything has settled but because nothing has
+begun. `settled()` in the browser tests waits two frames first.
+
+## An IntersectionObserver may deliver several entries for one element
+
+`([entry]) => ...` reads the oldest. It works until the main thread is busy enough for
+two changes to queue up, and then sticks on stale news. Read the last entry.

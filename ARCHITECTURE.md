@@ -16,7 +16,7 @@ src/             the application
 ```
 
 Content is **authored in TypeScript, baked into JSON**. Authoring in TS means
-the type checker catches mistakes across 199 civilizations before they ship;
+the type checker catches mistakes across 241 civilizations before they ship;
 baking to JSON means the browser parses one static file with no build-time
 coupling. The same validator (`src/data/loader.ts`) runs in both places, so a
 content error fails the build rather than the page.
@@ -65,9 +65,24 @@ only ever lists the living.
 | Emblems, labels, panels | **DOM** | only on change |
 
 Canvas handles dozens of filled polygons per frame. DOM handles the badges,
-because text layout and hover are free there and painful on canvas, and only
-~10–25 exist at once. Badges are for the pointer only: the legend offers the same
-civilizations as real buttons, so they stay out of the tab order.
+because text layout and hover are free there and painful on canvas, and there are
+never more than about 90 at once. Badges are for the pointer only: the legend offers
+the same civilizations as real buttons, so they stay out of the tab order.
+
+`src/render/layers/badgeLayout.ts` decides how big each badge is and where it goes.
+It works from the largest state to the smallest and gives each the biggest size that
+fits within a few pixels of its anchor. Two rules keep the map calm. A badge never
+moves because of a lesser one, or great powers would twitch as small neighbours come
+and go. And the layout ignores the focus, or a badge could slide out from under the
+pointer that is focusing it.
+
+Every frame counts on a slow phone. Territory outlines are projected directly
+(`MapProjection.projectRings()`, several times faster than d3's path code) and cached
+while a land is at rest; badges and the legend touch the DOM only for what changed.
+
+Small camera steps (drag, pinch, wheel) set the camera at once. Buttons, keys, double
+taps and region headings go through `src/geo/flight.ts`, which animates the way there
+and adds up steps that come in mid-flight. Any drag or pinch cancels a flight.
 
 Painting the 50m coastline takes tens of milliseconds, too long for every frame
 of a pan. Pan and zoom only scale and shift the finished picture, so
@@ -174,7 +189,7 @@ CI fails if `public/` does not match what the sources bake to, so commit both.
 
 The validator rejects events that would draw nothing: an actor who is not alive in
 that year, a war, conquest or journey with only one end, or an animation that runs
-past the end of the timeline. Each would be invisible among 106 events, so they are
+past the end of the timeline. Each would be invisible among 115 events, so they are
 authoring errors rather than silent no-ops.
 
 Territories are clipped to the coastline, so outlines may spill generously into
@@ -187,6 +202,9 @@ turns counter-clockwise.
 Land that changes hands goes in `data/lands.ts`. A colony and the country that
 follows it both spread the same entry, and since the ragged edge is seeded from the
 outline's final position, their borders match exactly.
+
+When a colony later splits into several countries, enter it as several holdings, one
+per successor. French Equatorial Africa is five.
 
 States that arose after 1776 live in `data/civilizations/modern-states.ts`, whatever
 their region. Which ones is decided by the rule at the top of that file, not by

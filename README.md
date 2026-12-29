@@ -4,7 +4,7 @@ An animated world map of every major recorded civilization, from Sumer in
 3500 BCE to the modern age. Press play and watch empires rise, collide, convert,
 migrate and collapse across five and a half thousand years.
 
-**199 civilizations and states · 106 events · 11 world regions · no backend required**
+**241 civilizations and states · 115 events · 11 world regions · no backend required**
 
 ![The world in 1540 CE, as Spain conquers the Aztec and Inca empires](docs/atlas-1540.webp)
 
@@ -23,6 +23,8 @@ migrate and collapse across five and a half thousand years.
   does not.
 - **Click anything** — a territory, a badge, a legend row — for dates, region
   and a short summary.
+- **Readable in a crowd**: emblems shrink and slide aside for one another, and a
+  region's heading in the list zooms to it.
 - **Works on phones**, with pinch zoom, and from the keyboard.
 
 ## Quick start
@@ -51,7 +53,11 @@ npm run data:all
 | `←` `→` | Step ±10 years (`Shift` for ±100) |
 | `Home` / `End` | Jump to 3500 BCE / 2025 CE |
 | `Esc` | Close the open panel, then clear the selection |
-| Scroll wheel, pinch | Zoom towards the pointer |
+| Scroll wheel, pinch, double tap | Zoom towards the pointer |
+| `+` `-`, or the buttons | Zoom about the selection, or else the middle |
+| `0` | Zoom out to the whole world |
+| Click a region's heading in the list | Zoom to that region, and back |
+| Tap a crowd of emblems with a finger | Zoom in on it |
 | Drag the map | Pan, once zoomed in |
 | Click a territory | Show its details |
 | Click an event mark | Jump to that year |
@@ -125,12 +131,13 @@ civilization brought down by an event stays on the map while that event plays, f
 at most 60 years. **The dates shown for every event and civilization are the true
 historical ones.**
 
-Today's map shows every country with **at least 50 million people or 1% of the
-world's land** (World Bank figures). Together they hold about four fifths of its
-people. Added to them are states the map has shown without a break since before 1800,
-such as Denmark and Morocco, both Koreas, and living peoples such as the Māori. There
-are some two hundred countries, too many to tell apart at this scale, and a rule
-seemed fairer than a choice. Outlines show who governed a place, not who claims it.
+Today's map shows every country with **at least 50 million people or 0.2% of the
+world's land**, about 260,000 km² (World Bank figures). Together they hold about 88%
+of its land and of its people. Added to them are states the map has shown without a
+break since before 1800, such as Denmark and Portugal, both Koreas, and living peoples
+such as the Māori. There are some two hundred countries, too many to tell apart at
+this scale; below 0.2% a country would vanish beneath its own badge. A rule seemed
+fairer than a choice. Outlines show who governed a place, not who claims it.
 
 For earlier history the aim is that no great heartland goes dark for long: a test
 fails if places such as Rome, Delhi or the Yellow River are left without a state for
