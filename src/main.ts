@@ -28,6 +28,7 @@ import { Legend } from './ui/legend';
 import { Inspector } from './ui/inspector';
 import { EventBanner } from './ui/banner';
 import { renderCredits } from './ui/credits';
+import { togglePanel } from './ui/togglePanel';
 import { attachKeyboard } from './ui/keyboard';
 import { attachMapControls } from './ui/mapControls';
 
@@ -59,6 +60,9 @@ async function main() {
   const view = createViewStore();
   const eventIndex = new EventIndex(dataset.events);
 
+  // The stylesheet handles this for the DOM; the canvas has to be told.
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
   // ---- Stage & geography ----
   const stage = new Stage(el('stage'));
   const projection = new MapProjection();
@@ -84,9 +88,15 @@ async function main() {
   // ---- UI ----
   const yearValue = el('year-value');
   const eraLabel = el('era-label');
+  const legendCount = el('legend-count');
   const inspector = new Inspector(el('inspector'), BASE);
   const banner = new EventBanner(el('event-banner'));
-  const legend = new Legend(el('legend'), focusCallbacks);
+  const legendPanel = togglePanel(el('legend-toggle'), el('legend'), 'legend--open');
+  const legend = new Legend(el('legend'), {
+    ...focusCallbacks,
+    // On small screens the list covers the map, so choosing from it closes it.
+    onSelect: (id) => { focusCallbacks.onSelect(id); legendPanel.close(); },
+  });
 
   const timeline = new Timeline({
     root: el('timeline'),
@@ -101,14 +111,15 @@ async function main() {
   });
 
   renderCredits(el('credits-panel'), dataset);
-  const credits = setupCredits();
+  const creditsPanel = togglePanel(el('credits-toggle'), el('credits-panel'), 'credits--open');
   setupPlayButton();
   setupSpeedSelect();
 
   attachKeyboard(clock, () => {
     // One press undoes one thing, the topmost first.
-    if (credits.open) credits.toggle();
-    else { view.set({ selectedId: null }); requestRender(); }
+    if (creditsPanel.close() || legendPanel.close()) return;
+    view.set({ selectedId: null });
+    requestRender();
   });
 
   attachMapControls({
@@ -177,7 +188,8 @@ async function main() {
 
     scene = buildScene(visibleIndex.at(year), year);
     const activeEvents = eventIndex.activeAt(year);
-    const overrides = buildOverrides(activeEvents, (id) => byId.get(id), year);
+    const still = reducedMotion.matches;
+    const overrides = buildOverrides(activeEvents, (id) => byId.get(id), year, still);
     const focusId = focusOf(state);
 
     drawTerritories(
@@ -189,10 +201,13 @@ async function main() {
       stage.layers.events, projection, activeEvents,
       (id) => { const c = byId.get(id); return c ? anchorAt(c, year) : null; },
       (id) => byId.get(id)?.color ?? '#ffffff',
+      still,
     );
 
     labels.update(scene, projection, focusId);
-    legend.update(livingIndex.at(year), focusId);
+    const living = livingIndex.at(year);
+    legend.update(living, focusId);
+    legendCount.textContent = String(living.length);
     banner.update(activeEvents);
 
     yearValue.textContent = formatYear(year);
@@ -204,6 +219,7 @@ async function main() {
   }
 
   clock.subscribe(() => requestRender());
+  reducedMotion.addEventListener('change', requestRender);
 
   stage.observeResize(() => {
     basemap.resize({ width: stage.width, height: stage.height }, stage.dpr);
@@ -230,17 +246,6 @@ async function main() {
     el<HTMLSelectElement>('speed').addEventListener('change', (ev) => {
       clock.speed = Number((ev.target as HTMLSelectElement).value);
     });
-  }
-
-  function setupCredits() {
-    const button = el<HTMLButtonElement>('credits-toggle');
-    const panel = el('credits-panel');
-    const toggle = () => {
-      panel.hidden = !panel.hidden;
-      button.setAttribute('aria-expanded', String(!panel.hidden));
-    };
-    button.addEventListener('click', toggle);
-    return { get open() { return !panel.hidden; }, toggle };
   }
 
   /** Id of the civilization at a point on the stage, if any. */

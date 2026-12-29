@@ -10,14 +10,23 @@
 <body>
   <div id="app" class="app">
     <!-- Map stage: canvases + DOM overlay are injected here by Stage -->
-    <div id="stage" class="stage" role="img"
-         aria-label="World map showing the territories of civilizations at the selected year"></div>
+    <main>
+      <div id="stage" class="stage" role="img"
+           aria-label="World map showing the territories of civilizations at the selected year"></div>
+    </main>
 
     <header class="hud hud--top">
       <div class="year-readout">
         <span id="year-value" class="year-readout__value">3500 BCE</span>
         <span id="era-label" class="year-readout__era">Bronze Age</span>
       </div>
+      <!-- Small screens only, where the list would cover the map -->
+      <button id="legend-toggle" class="icon-button legend-toggle" aria-expanded="false"
+              aria-controls="legend">
+        <span aria-hidden="true">☰</span>
+        <span id="legend-count">0</span>
+        <span class="sr-only">civilizations on the map now</span>
+      </button>
       <button id="credits-toggle" class="icon-button" aria-expanded="false"
               aria-controls="credits-panel" title="About &amp; image credits">
         <span aria-hidden="true">ⓘ</span>
@@ -25,15 +34,8 @@
       </button>
     </header>
 
-    <!-- Live-updating list of civilizations on screen -->
-    <aside id="legend" class="legend" aria-label="Civilizations on the map now"></aside>
-
-    <!-- Detail card for the hovered or selected civilization -->
-    <aside id="inspector" class="inspector" hidden aria-live="polite"></aside>
-
-    <!-- Banner announcing the event currently animating -->
-    <div id="event-banner" class="event-banner" aria-live="polite"></div>
-
+    <!-- Before the legend, so the keyboard reaches playback without passing
+         through every civilization on the map first -->
     <footer class="controls">
       <div class="controls__row">
         <button id="play" class="play-button" aria-label="Play">
@@ -66,7 +68,16 @@
       </div>
     </footer>
 
-    <div id="credits-panel" class="credits" hidden></div>
+    <!-- Live-updating list of civilizations on screen -->
+    <aside id="legend" class="legend" aria-label="Civilizations on the map now"></aside>
+
+    <!-- Detail card for the hovered or selected civilization -->
+    <aside id="inspector" class="inspector" hidden aria-live="polite"></aside>
+
+    <!-- Banner announcing the event currently animating -->
+    <div id="event-banner" class="event-banner" aria-live="polite"></div>
+
+    <div id="credits-panel" class="credits"></div>
 
     <div id="loading" class="loading">
       <div class="loading__spinner" aria-hidden="true"></div>

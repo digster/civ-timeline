@@ -1,9 +1,12 @@
 /**
  * Emblem + name badges for the civilizations currently on the map.
  *
- * DOM, not canvas: text layout, ellipsis, hover targets and screen-reader
- * access are all free here and all painful on canvas, and there are only ever
- * ~10-25 badges alive at once.
+ * DOM, not canvas: text layout, ellipsis and hover targets are all free here and
+ * all painful on canvas, and there are only ever ~10-25 badges alive at once.
+ *
+ * Badges are for the pointer only. The legend lists the same civilizations as
+ * real buttons, so putting these in the tab order as well would make keyboard
+ * users walk through every civilization twice.
  *
  * Badges are POOLED and reused across frames — creating and destroying dozens
  * of DOM nodes every frame would thrash layout. Each badge is keyed by
@@ -13,9 +16,47 @@ import type { MappedCivilization } from '../../core/lifecycle';
 import type { MapProjection } from '../../geo/projection';
 import type { SceneItem } from '../../geo/scene';
 
-/** Half-extents of a caption's exclusion zone, in screen pixels. */
-const LABEL_W = 62;
-const LABEL_H = 20;
+/** Caption metrics, in pixels: an estimate, to avoid measuring text each frame. */
+const CAPTION = { charWidth: 5.7, maxWidth: 130, gap: 3, height: 12 };
+
+/** Emblem radii in pixels; keep in step with .civ-badge__img in main.css. */
+const RADII = { full: 17, small: 12, dot: 5 };
+/** Below this width the stylesheet draws emblems smaller. */
+const COMPACT_WIDTH = 860;
+const COMPACT_SCALE = 0.76;
+/** How close emblems may crowd, as a share of touching. */
+const TOLERANCE = 0.8;
+
+/** How much of a badge there is room for. */
+type BadgeSize = keyof typeof RADII;
+
+interface Placed {
+  civ: MappedCivilization;
+  badge: Badge;
+  x: number;
+  y: number;
+  /** Emblem radius. */
+  r: number;
+  size: BadgeSize;
+}
+
+interface Box { left: number; right: number; top: number; bottom: number }
+
+/** Where a badge's caption goes: centred under its emblem. */
+function captionBox({ civ, x, y, r }: Placed): Box {
+  const half = Math.min(CAPTION.maxWidth, civ.name.length * CAPTION.charWidth) / 2;
+  const top = y + r + CAPTION.gap;
+  return { left: x - half, right: x + half, top, bottom: top + CAPTION.height };
+}
+
+const boxesTouch = (a: Box, b: Box) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+const emblemTouches = ({ x, y, r }: Placed, box: Box) => {
+  const nearestX = Math.max(box.left, Math.min(x, box.right));
+  const nearestY = Math.max(box.top, Math.min(y, box.bottom));
+  return Math.hypot(x - nearestX, y - nearestY) < r;
+};
 
 export interface LabelCallbacks {
   onHover: (civId: string | null) => void;
@@ -44,9 +85,6 @@ export class LabelLayer {
     const el = document.createElement('div');
     el.className = 'civ-badge';
     el.style.color = civ.color;
-    el.setAttribute('role', 'button');
-    el.setAttribute('tabindex', '0');
-    el.setAttribute('aria-label', civ.name);
 
     const img = document.createElement('img');
     img.className = 'civ-badge__img';
@@ -66,12 +104,6 @@ export class LabelLayer {
     el.addEventListener('pointerenter', () => this.callbacks.onHover(civ.id));
     el.addEventListener('pointerleave', () => this.callbacks.onHover(null));
     el.addEventListener('click', () => this.callbacks.onSelect(civ.id));
-    el.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter' || ev.key === ' ') {
-        ev.preventDefault();
-        this.callbacks.onSelect(civ.id);
-      }
-    });
 
     this.overlay.appendChild(el);
     return { el, img, name };
@@ -81,11 +113,20 @@ export class LabelLayer {
   update(scene: readonly SceneItem[], projection: MapProjection, focusId: string | null): void {
     const seen = new Set<string>();
 
-    // The scene is ordered largest first, so when labels collide in a crowded
-    // region (medieval Europe, the Mesoamerican highlands) the minor polity
-    // loses its caption rather than the major one.
-    const placed: Array<{ x: number; y: number }> = [];
+    const placed: Placed[] = [];
+    const { width } = projection.currentViewport;
+    const shrink = width <= COMPACT_WIDTH ? COMPACT_SCALE : 1;
 
+    /** The largest emblem that fits at a point beside those already placed. */
+    const roomAt = (x: number, y: number): BadgeSize => {
+      const fits = (size: BadgeSize) => placed.every((p) =>
+        Math.hypot(p.x - x, p.y - y) >= (p.r + RADII[size] * shrink) * TOLERANCE);
+      return fits('full') ? 'full' : fits('small') ? 'small' : 'dot';
+    };
+
+    // The scene is ordered largest first, so in a crowded region (medieval
+    // Europe, the Mesoamerican highlands) it is the minor polity that shrinks,
+    // down to a dot that opens up again on zooming in.
     for (const { civ, alpha, anchor } of scene) {
       if (alpha <= 0.06) continue;
       const screen = projection.project(anchor);
@@ -106,15 +147,28 @@ export class LabelLayer {
       badge.el.style.opacity = String(Math.min(1, alpha * 1.4) * dimmed);
       badge.el.style.display = '';
 
-      // Drop the caption (never the emblem) when it would collide with one
-      // already placed, unless this is the focused civilization.
-      const crowded = placed.some(
-        (p) => Math.abs(p.x - screen[0]) < LABEL_W && Math.abs(p.y - screen[1]) < LABEL_H,
-      );
-      const showName = !crowded || civ.id === focusId;
-      badge.name.style.display = showName ? '' : 'none';
-      badge.el.classList.toggle('civ-badge--small', crowded && civ.id !== focusId);
-      if (showName) placed.push({ x: screen[0], y: screen[1] });
+      const [x, y] = screen;
+      // The focused civilization always shows in full.
+      const size = civ.id === focusId ? 'full' : roomAt(x, y);
+      placed.push({ civ, badge, x, y, r: RADII[size] * shrink, size });
+    }
+
+    // Captions come second, once every emblem has its place, so that none is
+    // written underneath a neighbour.
+    const captions: Box[] = [];
+    for (const p of placed) {
+      const focused = p.civ.id === focusId;
+      const box = captionBox(p);
+      const clear = p.size !== 'dot'
+        && box.left >= 0 && box.right <= width
+        && captions.every((other) => !boxesTouch(box, other))
+        && placed.every((other) => other === p || !emblemTouches(other, box));
+      if (clear) captions.push(box);
+
+      p.badge.name.style.display = clear || focused ? '' : 'none';
+      p.badge.el.classList.toggle('civ-badge--small', p.size === 'small');
+      p.badge.el.classList.toggle('civ-badge--dot', p.size === 'dot');
+      p.badge.el.classList.toggle('civ-badge--focused', focused);
     }
 
     // Hide (do not destroy) badges that left the map, so they can be reused.

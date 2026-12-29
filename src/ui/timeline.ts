@@ -22,6 +22,26 @@ const MARK_REACH_Y = 8;
 /** How far a press must travel to become a drag, in pixels. */
 const DRAG_SLOP = 4;
 
+/** Approximate widths of the small print, for deciding what there is room for. */
+const ERA_CHAR_PX = 7;
+const TICK_GAP_PX = 40;
+
+/** The tick years that fit without touching. The two ends always do. */
+function visibleTicks(scale: TimeScale, width: number): number[] {
+  const last = TICK_YEARS[TICK_YEARS.length - 1];
+  const shown: number[] = [];
+  // End ticks are aligned inwards, which takes half a label more room.
+  let clearFrom = 0;
+  for (const year of TICK_YEARS) {
+    const x = scale.toPixel(year, width);
+    const isEnd = year === last;
+    if (!isEnd && (x < clearFrom || x > width - TICK_GAP_PX * 1.5)) continue;
+    shown.push(year);
+    clearFrom = x + TICK_GAP_PX * (shown.length === 1 ? 1.5 : 1);
+  }
+  return shown;
+}
+
 export interface TimelineOptions {
   root: HTMLElement;
   scrubber: HTMLElement;
@@ -56,7 +76,8 @@ export class Timeline {
 
   /** Era bands, tick labels and event dots — laid out once, then only resized. */
   private buildStatic(): void {
-    const { scale, eras, events, erasEl, ticksEl, eventsEl } = this.o;
+    const { root, scale, eras, events, erasEl, ticksEl, eventsEl } = this.o;
+    const width = root.clientWidth;
 
     erasEl.innerHTML = '';
     for (const era of eras) {
@@ -66,16 +87,21 @@ export class Timeline {
       const right = scale.toFraction(era.end) * 100;
       el.style.left = `${left}%`;
       el.style.width = `${right - left}%`;
-      el.textContent = era.label;
+      // Half a name is worse than none; the tooltip still has it.
+      const room = ((right - left) / 100) * width;
+      el.textContent = room > era.label.length * ERA_CHAR_PX + 12 ? era.label : '';
       el.title = `${era.label}: ${formatYear(era.start)} – ${formatYear(era.end)}`;
       erasEl.appendChild(el);
     }
 
     ticksEl.innerHTML = '';
-    for (const year of TICK_YEARS) {
+    for (const year of visibleTicks(scale, width)) {
       const el = document.createElement('div');
       el.className = 'timeline__tick';
-      el.style.left = `${scale.toFraction(year) * 100}%`;
+      const at = scale.toFraction(year) * 100;
+      el.style.left = `${at}%`;
+      // Centred on its year, except at the ends, where it would stick out.
+      el.style.transform = `translateX(${at === 0 ? 0 : at === 100 ? -100 : -50}%)`;
       el.textContent = formatYearShort(year);
       ticksEl.appendChild(el);
     }

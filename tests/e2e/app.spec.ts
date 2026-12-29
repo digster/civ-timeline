@@ -337,3 +337,107 @@ test('the wheel zooms towards the pointer', async ({ page }) => {
   const after = (await badge.boundingBox())!;
   expect(Math.abs(after.x + after.width / 2 - (before.x + before.width / 2))).toBeLessThan(12);
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('pinching zooms the map, not the page', async ({ page }) => {
+    await seekTo(page, 1200);
+    const badge = page.locator('.civ-badge', { hasText: 'Abbasid' });
+    const width = async () => {
+      const a = (await badge.boundingBox())!;
+      const b = (await page.locator('.civ-badge', { hasText: 'Al-Andalus' }).boundingBox())!;
+      return Math.abs(a.x + a.width / 2 - (b.x + b.width / 2));
+    };
+    const before = await width();
+
+    const touch = await page.context().newCDPSession(page);
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', spread?: number) =>
+      touch.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: spread === undefined ? [] : [
+          { x: 195 - spread, y: 380, id: 0 }, { x: 195 + spread, y: 380, id: 1 },
+        ],
+      });
+    await send('touchStart', 30);
+    for (let spread = 35; spread <= 90; spread += 5) await send('touchMove', spread);
+    await send('touchEnd');
+
+    await expect.poll(width).toBeGreaterThan(before * 2);
+    expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);
+  });
+
+  test('the list of civilizations is a button away', async ({ page }) => {
+    await seekTo(page, 1200);
+    const toggle = page.locator('#legend-toggle');
+    await expect(page.locator('#legend')).toBeHidden();
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await page.locator('.legend__item:visible', { hasText: 'Song Dynasty' }).tap();
+    // Choosing closes the list, because it covers the map it points at.
+    await expect(page.locator('#legend')).toBeHidden();
+    await expect(page.locator('.inspector__name')).toHaveText('Song Dynasty');
+  });
+
+  test('nothing on the timeline is cut off or overlapping', async ({ page }) => {
+    const ticks = await page.locator('.timeline__tick').evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect()).map(({ left, right }) => ({ left, right })));
+    expect(ticks.length).toBeGreaterThan(3);
+    expect(ticks[0].left).toBeGreaterThanOrEqual(0);
+    expect(ticks.at(-1)!.right).toBeLessThanOrEqual(390);
+    for (let i = 1; i < ticks.length; i++) expect(ticks[i].left).toBeGreaterThan(ticks[i - 1].right);
+  });
+});
+
+/** Crowded emblems shrink to dots instead of burying one another. */
+for (const width of [390, 1440]) {
+  test(`emblems do not pile up at ${width}px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await seekTo(page, 1200);
+    const emblems = await page.locator('.civ-badge:visible:not(.civ-badge--dot) .civ-badge__img')
+      .evaluateAll((els) => els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 };
+      }));
+    expect(emblems.length).toBeGreaterThan(6);
+    for (const [i, a] of emblems.entries()) {
+      for (const b of emblems.slice(i + 1)) {
+        // A little overlap is fine; one emblem hiding another is not.
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(0.75 * (a.r + b.r));
+      }
+    }
+  });
+}
+
+test('play is within the first few tab stops', async ({ page }) => {
+  const stops: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab');
+    stops.push(await page.evaluate(() => document.activeElement?.id ?? ''));
+  }
+  expect(stops).toContain('play');
+});
+
+test.describe('with reduced motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('event marks hold still while the year moves on', async ({ page }) => {
+    /** Where the event marks are, ignoring how opaque they are. */
+    const outline = () => page.evaluate(() => {
+      const c = document.querySelector<HTMLCanvasElement>('.stage-layer--events')!;
+      const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
+      let hash = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 8) hash = (hash * 31 + i) | 0;
+      return hash;
+    });
+    // Two moments while a single voyage, between fixed places, is in full swing.
+    await seekTo(page, 1180);
+    await expect(page.locator('.event-chip')).toHaveCount(1);
+    await expect(page.locator('#event-banner')).toContainText('Polynesian');
+    const still = await outline();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#year-value')).toHaveText('1190 CE');
+    await page.waitForTimeout(100);
+    expect(await outline()).toBe(still);
+  });
+});

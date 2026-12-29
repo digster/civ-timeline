@@ -12,7 +12,7 @@
  * (The land-recolouring, shaking, fading and hatching that accompany these are
  * applied by the territory layer via overrides from core/eventState.)
  */
-import type { CivEvent, LonLat } from '../../data/schema';
+import type { CivEvent, EventType, LonLat } from '../../data/schema';
 import type { ActiveEvent } from '../../core/eventState';
 import type { MapProjection } from '../../geo/projection';
 import { buildRoute, type Route } from '../../geo/route';
@@ -23,14 +23,25 @@ export type AnchorResolver = (civId: string) => LonLat | null;
 /** Resolves an actor id to its colour. */
 export type ColorResolver = (civId: string) => string;
 
+/**
+ * The moment of each animation that says the most on its own: the arrow landed,
+ * the voyagers arrived, the pieces apart. Marks still fade in and out.
+ */
+const STILL_POSE: Record<EventType, number> = {
+  war: 0.5, conquest: 1, migration: 1, conversion: 0.2, collapse: 0.5, founding: 0.35,
+};
+
 export function drawEvents(
   ctx: CanvasRenderingContext2D,
   projection: MapProjection,
   active: ActiveEvent[],
   anchorOf: AnchorResolver,
   colorOf: ColorResolver,
+  /** Hold every mark in its most telling pose instead of animating it. */
+  still = false,
 ): void {
-  for (const a of active) {
+  for (const event of active) {
+    const a = still ? { ...event, t: STILL_POSE[event.event.type] } : event;
     switch (a.event.type) {
       case 'war':       drawWar(ctx, projection, a, anchorOf, colorOf); break;
       case 'conquest':  drawConquest(ctx, projection, a, anchorOf, colorOf); break;

@@ -104,6 +104,8 @@ export function buildOverrides(
   active: ActiveEvent[],
   civOf: (civId: string) => MappedCivilization | undefined,
   year: number,
+  /** Leave out effects that move, for viewers who prefer less motion. */
+  still = false,
 ): Map<string, CivOverride> {
   const map = new Map<string, CivOverride>();
   const get = (id: string): CivOverride => {
@@ -130,6 +132,7 @@ export function buildOverrides(
       }
       case 'war': {
         // Both sides' frontiers tremble, as hard as the fiercest war they are in.
+        if (still) break;
         for (const id of event.actors) {
           const o = get(id);
           o.shake = Math.max(o.shake ?? 0, intensity);
