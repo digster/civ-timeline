@@ -39,20 +39,28 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * Commons rate-limits anonymous clients aggressively. Retry 429/5xx with
  * exponential backoff rather than dropping the civilization on the floor --
  * a transient limit must not silently become "no image exists".
+ *
+ * A busy search cluster is easy to miss: it answers 200 OK with an `error` in
+ * the body and no results, which looks just like finding nothing.
  */
-async function fetchWithBackoff(url: URL, attempts = 5): Promise<Response> {
-  let delay = 1200;
+async function queryWithBackoff(url: URL, attempts = 6): Promise<any> {
+  let delay = 2500;
   for (let i = 0; i < attempts; i++) {
     const res = await fetch(url, { headers: { 'User-Agent': UA } });
-    if (res.ok) return res;
-    if (res.status !== 429 && res.status < 500) {
+    if (res.ok) {
+      const data = await res.json() as any;
+      if (!data?.error) return data;
+      if (!/busy|limit|lag|unavailable/i.test(data.error.code)) {
+        throw new Error(`Commons search failed: ${data.error.code}`);
+      }
+    } else if (res.status !== 429 && res.status < 500) {
       throw new Error(`Commons search failed: ${res.status}`);
     }
     const retryAfter = Number(res.headers.get('retry-after'));
     await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : delay);
     delay *= 2;
   }
-  throw new Error(`Commons search failed after ${attempts} attempts (rate limited)`);
+  throw new Error(`Commons search failed after ${attempts} attempts (busy or rate limited)`);
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ' };
@@ -95,8 +103,7 @@ async function searchOnce(query: string, limit: number): Promise<Candidate[]> {
     prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiurlwidth: '600',
   }).toString();
 
-  const res = await fetchWithBackoff(url);
-  const data = await res.json() as any;
+  const data = await queryWithBackoff(url);
   const pages = data?.query?.pages ?? {};
 
   const out: Candidate[] = [];
