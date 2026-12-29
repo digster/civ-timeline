@@ -65,7 +65,10 @@ const SUBJECT_REJECT: Record<string, string> = {
   'dai-viet': 'returned a Dong Son drum, made about a thousand years before Dai Viet; no better candidate found',
   malacca: 'returned A Famosa, the fortress Portugal built after destroying the sultanate',
   bangladesh: 'returned press photos of politicians in parliament rather than the building',
-  tamil: 'returned a floor plan of the Shore Temple, unreadable as a badge',
+  pala: 'returned a modern painting of the Jain teacher Mahavira, filed under Pala art',
+  sudan: 'returned the Mahdi, who died seventy years before the modern state began',
+  'crusader-states': 'returned an overgrown courtyard of Krak des Chevaliers, unrecognisable as a badge',
+  tanzania: 'returned private snapshots of unnamed people',
 };
 
 interface Candidate {
