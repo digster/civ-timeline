@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img">
   <defs>
     <radialGradient id="bg" cx="35%" cy="28%" r="80%">
-      <stop offset="0%" stop-color="#c272b2" stop-opacity="0.55"/>
+      <stop offset="0%" stop-color="#af609f" stop-opacity="0.55"/>
       <stop offset="100%" stop-color="#0b1220" stop-opacity="0.98"/>
     </radialGradient>
   </defs>
   <circle cx="32" cy="32" r="32" fill="url(#bg)"/>
-  <g fill="#c272b2" color="#c272b2"><path d="M32 12c11 0 19 8 19 19 0 12-8 21-19 21s-19-9-19-21c0-11 8-19 19-19z"/><path d="M13 22 8 10l12 4zM51 22 56 10l-12 4z"/><circle cx="25" cy="30" r="3" fill="rgba(0,0,0,.5)"/><circle cx="39" cy="30" r="3" fill="rgba(0,0,0,.5)"/><path d="M26 42h12l-6 6z" fill="rgba(0,0,0,.4)"/></g>
+  <g fill="#af609f" color="#af609f"><path d="M32 12c11 0 19 8 19 19 0 12-8 21-19 21s-19-9-19-21c0-11 8-19 19-19z"/><path d="M13 22 8 10l12 4zM51 22 56 10l-12 4z"/><circle cx="25" cy="30" r="3" fill="rgba(0,0,0,.5)"/><circle cx="39" cy="30" r="3" fill="rgba(0,0,0,.5)"/><path d="M26 42h12l-6 6z" fill="rgba(0,0,0,.4)"/></g>
 </svg>

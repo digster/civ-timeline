@@ -101,4 +101,31 @@ export const africa: CivSource[] = [
       { year: 1897, rx: 1.8, ry: 1.5 },
     ], { seed: 911 }),
   },
+  {
+    id: 'mutapa', name: 'Kingdom of Mutapa', region: 'africa', start: 1430, end: 1760,
+    summary: 'Heir to Great Zimbabwe on the plateau south of the Zambezi. It traded gold and ivory to the Swahili coast and then to the Portuguese, who wore down its independence.',
+    territory: outlines([1430, 31, -17, 2.0, 1.4], [1520, 31.5, -17.2, 4.4, 2.6], [1760, 32, -16.4, 1.8, 1.2]),
+  },
+  {
+    id: 'madagascar', name: 'Kingdom of Madagascar', region: 'africa', start: 1540, end: 1897,
+    summary: 'The highland kingdom of Imerina, on an island settled by voyagers from Indonesia and East Africa. It ruled most of Madagascar in the nineteenth century, until France deposed its last queen in 1897.',
+    territory: outlines(
+      [1540, 47.4, -18.9, 0.8, 0.7], [1790, 47.4, -19, 1.2, 1.4], [1828, 46.8, -19.2, 2.2, 7.0, -18],
+    ),
+  },
+  {
+    id: 'ashanti', name: 'Asante Empire', region: 'africa', start: 1701, end: 1901,
+    summary: 'A gold-rich forest empire whose unity was embodied in the Golden Stool. It fought a series of wars against Britain across the nineteenth century before its annexation in 1901.',
+    territory: outlines([1701, -1.6, 6.7, 1.0, 0.8], [1820, -1.3, 7.6, 2.6, 2.6], [1901, -1.6, 6.9, 1.4, 1.1]),
+  },
+  {
+    id: 'sokoto', name: 'Sokoto Caliphate', region: 'africa', start: 1804, end: 1903,
+    summary: 'Founded in a religious revolution led by the scholar Usman dan Fodio, it became one of the largest states in Africa until Britain conquered it in 1903.',
+    territory: outlines([1804, 6.5, 12.8, 2.0, 1.4], [1840, 9.0, 10.8, 5.2, 3.0], [1903, 8.5, 11.2, 4.4, 2.4]),
+  },
+  {
+    id: 'congo-colony', name: 'Belgian Congo', region: 'africa', start: 1885, end: 1960,
+    summary: 'King Leopold II of Belgium took the Congo as his personal property in 1885, and forced rubber collection under his rule cost millions of lives. After an international outcry it passed to the Belgian state in 1908.',
+    territory: outlines([1885, ...LANDS.congo]),
+  },
 ];

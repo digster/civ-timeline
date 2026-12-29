@@ -3,7 +3,7 @@
  * States that arose after 1776 are in modern-states.ts.
  */
 import type { CivSource } from '../types';
-import { growing, holding, kf, blob, outlines } from '../geometry';
+import { blob, growing, holding, kf, outlines } from '../geometry';
 import { LANDS } from '../lands';
 
 export const europe: CivSource[] = [
@@ -85,6 +85,11 @@ export const europe: CivSource[] = [
       kf(300, blob(16.0, 39.5, 26.0, 12.0, { seed: 261 })),
       kf(476, blob(12.0, 41.0, 8.0, 5.0, { seed: 261 })),
     ],
+    holdings: [
+      holding('Egypt', -27, 395, [-27, ...LANDS.egypt]),
+      holding('Syria', -27, 395, [-27, ...LANDS.syria]),
+      holding('Britain', 43, 410, [43, -0.4, 51.7, 1.6, 1.1], [120, -1.6, 52.6, 2.2, 2.8]),
+    ],
   },
   {
     id: 'byzantine', name: 'Byzantine Empire', region: 'europe', start: 330, end: 1453,
@@ -95,6 +100,10 @@ export const europe: CivSource[] = [
       kf(1025, blob(27.0, 39.5, 11.0, 6.0, { seed: 271 })),
       kf(1300, blob(28.5, 40.5, 4.0, 2.5, { seed: 271 })),
       kf(1453, blob(28.9, 41.0, 1.2, 0.9, { seed: 271 })),
+    ],
+    holdings: [
+      holding('Egypt', 395, 641, [395, ...LANDS.egypt]),
+      holding('Syria', 395, 636, [395, ...LANDS.syria]),
     ],
   },
   {
@@ -116,7 +125,7 @@ export const europe: CivSource[] = [
     ],
     holdings: [
       holding('Danelaw', 865, 1066, [865, -1.0, 54.0, 1.6, 2.0]),
-      holding('Iceland', 874, 1066, [874, -18.8, 64.9, 2.8, 1.7]),
+      holding('Iceland', 874, 1066, [874, ...LANDS.iceland]),
       holding('Greenland settlements', 985, 1066, [985, -47.5, 61.5, 1.8, 1.6]),
     ],
   },
@@ -176,6 +185,7 @@ export const europe: CivSource[] = [
       holding('Brazil', 1530, 1822,
         [1530, -39.0, -12.0, 2.0, 6.0], [1650, -43.5, -12.5, 6.0, 9.5], [1780, ...LANDS.brazil]),
       holding('Angola', 1575, 1975, [1575, 13.8, -9.0, 1.2, 1.6], [1890, 17.5, -12.3, 4.8, 5.4]),
+      holding('Malacca', 1511, 1641, [1511, 102.3, 2.6, 0.8, 0.8]),
     ],
   },
   {
@@ -187,7 +197,7 @@ export const europe: CivSource[] = [
       holding('Java', 1619, 1949, [1619, 106.9, -6.5, 1.2, 0.9], [1755, ...LANDS.java]),
       holding('New Netherland', 1624, 1664, [1624, -74.0, 41.6, 1.3, 1.7]),
       holding('Cape Colony', 1652, 1795, [1652, 18.8, -33.5, 1.0, 1.0], [1795, 21.5, -32.5, 4.0, 2.2]),
-      holding('Ceylon', 1658, 1795, [1658, 80.7, 7.6, 1.3, 1.9]),
+      holding('Ceylon', 1658, 1795, [1658, ...LANDS.ceylon]),
       holding('Suriname', 1667, 1975, [1667, -56.0, 4.4, 1.4, 1.8]),
       holding('Celebes', 1669, 1949, [1669, 119.7, -4.8, 0.9, 1.0], [1905, ...LANDS.celebes]),
       holding('Dutch Borneo', 1817, 1949, [1817, 114.5, -3.0, 1.4, 1.2], [1900, ...LANDS.borneo]),
@@ -212,7 +222,7 @@ export const europe: CivSource[] = [
       holding('West Africa', 1880, 1960, [1880, -14.5, 14.5, 2.0, 2.2], [1899, -3.5, 16.5, 12.5, 6.4]),
       holding('Equatorial Africa', 1886, 1960, [1886, 12.5, -0.5, 2.2, 2.6], [1912, 17.8, 9.0, 4.2, 13.0, -10]),
       holding('Madagascar', 1897, 1960, [1897, 46.8, -19.2, 2.2, 7.0, -18]),
-      holding('Morocco', 1912, 1956, [1912, -6.2, 32.0, 4.2, 2.3, 35]),
+      holding('Morocco', 1912, 1956, [1912, ...LANDS.morocco]),
       holding('Syria and Lebanon', 1920, 1946, [1920, 38.2, 34.9, 2.4, 1.6]),
     ],
   },
@@ -226,7 +236,7 @@ export const europe: CivSource[] = [
     // Canada, Australia, New Zealand and South Africa leave in 1931, when the
     // Statute of Westminster made the dominions fully self-governing.
     holdings: [
-      holding('Ireland', 1603, 1922, [1603, -8.0, 53.4, 1.9, 2.1]),
+      holding('Ireland', 1603, 1922, [1603, ...LANDS.ireland]),
       holding('Thirteen Colonies', 1607, 1783, [1607, -76.5, 37.5, 1.2, 1.2], [1760, ...LANDS.thirteenColonies]),
       holding('Caribbean', 1655, 1962, [1655, -77.3, 18.1, 1.0, 0.5]),
       holding('Bengal and India', 1757, 1947,
@@ -236,7 +246,7 @@ export const europe: CivSource[] = [
         [1788, 150.5, -33.5, 1.5, 1.5], [1830, 147.0, -34.0, 5.0, 7.0], [1870, ...LANDS.australia]),
       holding('Cape and South Africa', 1806, 1931, [1806, 21.5, -32.3, 4.0, 2.2], [1910, ...LANDS.southAfrica]),
       holding('Guiana', 1814, 1966, [1814, -58.8, 5.0, 1.7, 2.8]),
-      holding('Ceylon', 1815, 1948, [1815, 80.7, 7.6, 1.3, 1.9]),
+      holding('Ceylon', 1815, 1948, [1815, ...LANDS.ceylon]),
       holding('Malaya', 1824, 1957, [1824, 102.3, 4.0, 1.4, 2.8, 25]),
       holding('New Zealand', 1840, 1931, [1840, 172.6, -41.2, 3.0, 7.5, -38]),
       holding('North Borneo', 1841, 1963, [1841, 114.6, 4.2, 4.0, 1.6, 38]),
@@ -255,9 +265,11 @@ export const europe: CivSource[] = [
     ],
   },
   {
-    id: 'russia', name: 'Russia', region: 'europe', start: 1547, end: 2025,
-    summary: 'Muscovy expanded across Eurasia to become the largest state on earth, reaching the Pacific within a century of its founding as a tsardom.',
+    id: 'russia', name: 'Russia', region: 'europe', start: 1283, end: 2025,
+    summary: 'It grew from the small principality of Moscow, threw off Mongol overlordship in 1480, and expanded across Eurasia to become the largest state on earth, reaching the Pacific within a century of becoming a tsardom.',
     territory: [
+      kf(1283, blob(37.8, 55.8, 1.3, 1.0, { seed: 381 })),
+      kf(1462, blob(39.5, 57.5, 4.0, 3.4, { seed: 381 })),
       kf(1547, blob(41.0, 57.5, 5.5, 4.5, { seed: 381 })),
       kf(1700, blob(43.0, 58.5, 8.0, 7.5, { seed: 381 })),
       kf(1815, blob(41.0, 57.0, 10.0, 10.0, { seed: 381 })),
@@ -278,5 +290,101 @@ export const europe: CivSource[] = [
       holding('Caucasus', 1801, 1991, [1801, 45.0, 41.3, 3.2, 1.7]),
       holding('Central Asia', 1865, 1991, [1865, 66.0, 47.0, 8.0, 5.0], [1885, 66.0, 44.5, 11.0, 8.4]),
     ],
+  },
+  {
+    id: 'ireland', name: 'Gaelic Ireland', region: 'europe', start: 400, end: 1603,
+    summary: 'Never part of the Roman Empire: a land of many small kingdoms under one law, whose monasteries kept learning alive in the early Middle Ages. The English conquest was complete by 1603.',
+    territory: outlines([400, ...LANDS.ireland]),
+  },
+  {
+    id: 'visigoths', name: 'Visigothic Kingdom', region: 'europe', start: 418, end: 711,
+    summary: 'Goths who sacked Rome in 410, settled in Gaul as its allies, and went on to rule Spain from Toledo until the Muslim invasion of 711.',
+    territory: outlines([418, 0.5, 44.2, 2.6, 1.6], [480, -1.0, 42.5, 5.5, 4.4], [510, -3.6, 40.2, 4.8, 3.8]),
+  },
+  {
+    id: 'anglo-saxons', name: 'Anglo-Saxon Kingdoms', region: 'europe', start: 450, end: 927,
+    summary: 'Settlers from across the North Sea who founded a patchwork of rival kingdoms in what had been Roman Britain. Under pressure from the Vikings, Wessex united them into England.',
+    territory: outlines([450, 0.4, 52.0, 1.2, 1.3], [600, -1.2, 52.4, 2.0, 2.4]),
+  },
+  {
+    id: 'franks', name: 'Kingdom of the Franks', region: 'europe', start: 481, end: 751,
+    summary: 'Clovis united the Franks, conquered most of Gaul and was baptised a Catholic. His Merovingian heirs divided the realm again and again, until their own chief ministers replaced them.',
+    territory: outlines([481, 4.0, 50.2, 2.0, 1.5], [511, 2.6, 47.6, 5.6, 4.2], [560, 4.5, 48.2, 7.4, 4.6]),
+  },
+  {
+    id: 'papal-states', name: 'Papal States', region: 'europe', start: 756, end: 1870,
+    summary: 'Central Italy under the rule of the popes for eleven centuries, from a grant by the Frankish king Pepin until Italian troops entered Rome in 1870.',
+    territory: outlines([756, 12.6, 42.4, 1.3, 1.2], [1500, 12.5, 43.0, 1.5, 1.9]),
+  },
+  {
+    id: 'scotland', name: 'Kingdom of Scotland', region: 'europe', start: 843, end: 1707,
+    summary: 'Picts and Scots joined under one crown in the ninth century. It kept its independence from England at Bannockburn in 1314, and gave it up by treaty in 1707.',
+    territory: outlines([843, -4.2, 56.8, 1.4, 1.2], [1266, -4.2, 57.0, 1.7, 2.0]),
+  },
+  {
+    id: 'denmark', name: 'Denmark', region: 'europe', start: 965, end: 2025,
+    summary: 'A kingdom since the tenth century, and head of a union of all Scandinavia from 1397 to 1523. It held Norway until 1814 and Iceland until 1944, and Greenland is still part of the realm.',
+    territory: outlines([965, 9.8, 56.0, 1.5, 1.2]),
+    holdings: [
+      holding('Norway', 1380, 1814, [1380, ...LANDS.norway]),
+      holding('Iceland', 1380, 1944, [1380, ...LANDS.iceland]),
+      holding('Greenland', 1721, 2025, [1721, ...LANDS.greenland]),
+    ],
+  },
+  {
+    id: 'poland', name: 'Poland–Lithuania', region: 'europe', start: 966, end: 1795,
+    summary: 'Poland, Christian from 966, joined with Lithuania in 1386 to form for a time the largest state in Europe, with an elected king and a powerful parliament. Its neighbours had divided all of it by 1795.',
+    territory: outlines(
+      [966, 18.2, 52.0, 2.6, 1.8], [1370, 20.8, 51.3, 3.6, 2.8], [1390, 26.0, 52.5, 8.0, 5.0],
+      [1619, 27.0, 52.5, 9.0, 5.6], [1771, 25.5, 52.3, 7.6, 5.0], [1793, 22.0, 52.0, 4.4, 3.0],
+    ),
+  },
+  {
+    id: 'sweden', name: 'Sweden', region: 'europe', start: 995, end: 2025,
+    summary: 'One kingdom since about 995. In the seventeenth century it was a great power that ringed the Baltic, until Russia broke it at Poltava in 1709. It has not fought a war since 1814.',
+    territory: outlines(
+      [995, 15.5, 59.0, 2.6, 2.2], [1300, 16.0, 60.0, 2.6, 4.0, -15], [1600, 17.0, 61.8, 2.2, 6.8, -20],
+    ),
+    holdings: [
+      holding('Finland', 1250, 1809, [1250, 23.5, 61.2, 1.6, 1.4], [1595, ...LANDS.finland]),
+      holding('Livonia and Estonia', 1621, 1721, [1621, 25.8, 57.8, 2.4, 1.5]),
+      holding('Norway', 1814, 1905, [1814, ...LANDS.norway]),
+    ],
+  },
+  {
+    id: 'hungary', name: 'Kingdom of Hungary', region: 'europe', start: 1000, end: 1526,
+    summary: 'Founded by Magyar horsemen who had settled the Carpathian basin and took Christianity under King Stephen. The Ottomans destroyed its army and killed its king at Mohács in 1526.',
+    territory: outlines([1000, 19.6, 47.2, 3.4, 2.0], [1200, 20.0, 46.9, 4.4, 2.6]),
+  },
+  {
+    id: 'castile', name: 'Castile & Aragon', region: 'europe', start: 1035, end: 1479,
+    summary: 'The Christian kingdoms of northern Spain, which pushed the frontier with al-Andalus steadily south, broke Almohad power at Las Navas de Tolosa in 1212, and joined when Isabella of Castile married Ferdinand of Aragon.',
+    territory: outlines(
+      [1035, -3.6, 42.5, 3.4, 1.0], [1100, -3.6, 41.6, 3.8, 1.9], [1250, -3.4, 40.4, 4.2, 2.9],
+    ),
+  },
+  {
+    id: 'crusader-states', name: 'Crusader States', region: 'europe', start: 1098, end: 1291,
+    summary: 'Four small Latin states founded along the Levantine coast after the First Crusade. Jerusalem fell to Saladin in 1187 and Acre, the last great stronghold, to the Mamluks in 1291.',
+    territory: outlines(
+      [1098, 36.0, 34.2, 0.9, 2.6, -12], [1140, 35.8, 33.6, 1.1, 3.4, -12],
+      [1190, 35.7, 34.0, 0.7, 2.6, -12], [1291, 35.5, 33.6, 0.6, 1.8, -12],
+    ),
+  },
+  {
+    id: 'naples', name: 'Naples & Sicily', region: 'europe', start: 1130, end: 1861,
+    summary: 'Founded by Normans whose court at Palermo mixed Latin, Greek and Arab learning, then ruled mostly from Naples by French, Spanish and Bourbon kings until Garibaldi overthrew it in 1860.',
+    territory: outlines([1130, 15.6, 40.4, 2.4, 1.5, -45]),
+    holdings: [
+      holding('Sicily', 1130, 1861, [1130, 14.2, 37.6, 1.3, 0.7]),
+    ],
+  },
+  {
+    id: 'prussia', name: 'Prussia', region: 'europe', start: 1701, end: 1871,
+    summary: 'A poor northern kingdom made a great power by its army under Frederick the Great, humbled by Napoleon in 1806, and under Bismarck the maker of a united Germany in 1871.',
+    territory: outlines(
+      [1701, 16.0, 53.2, 4.4, 1.5], [1772, 17.0, 52.8, 4.8, 2.2], [1807, 16.5, 53.0, 3.6, 1.6],
+      [1815, 14.0, 52.2, 5.4, 2.4],
+    ),
   },
 ];

@@ -94,6 +94,9 @@ export const MOTIFS = {
   amphora: `<path d="M26 10h12v6c6 4 10 11 10 19 0 11-7 19-16 19s-16-8-16-19c0-8 4-15 10-19z"/><path d="M18 24c-5 0-8 3-8 7s3 6 6 6M46 24c5 0 8 3 8 7s-3 6-6 6" fill="none" stroke="currentColor" stroke-width="3"/>`,
   /** Anchor / harbour — maritime trade states. */
   anchor: `<circle cx="32" cy="14" r="6" fill="none" stroke="currentColor" stroke-width="4"/><path d="M29 22h6v32h-6z"/><path d="M18 28h28v5H18z"/><path d="M10 38c0 10 10 16 22 16s22-6 22-16h-6c0 7-7 10-16 10s-16-3-16-10z"/>`,
+  /** Seven-branched lampstand — ancient Israel. */
+  menorah: `<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M32 16v36M24 18a8 8 0 0 0 16 0M17 18a15 15 0 0 0 30 0M10 18a22 22 0 0 0 44 0M22 54h20"/></g><g><circle cx="10" cy="12" r="2.6"/><circle cx="17" cy="12" r="2.6"/><circle cx="24" cy="12" r="2.6"/><circle cx="32" cy="10" r="2.6"/><circle cx="40" cy="12" r="2.6"/><circle cx="47" cy="12" r="2.6"/><circle cx="54" cy="12" r="2.6"/></g>`,
+
   // ---------- For the modern states ----------
   /** Five-pointed star — republics of the twentieth century. */
   star: `<path d="M32.0 10.0 37.4 25.6 53.9 25.9 40.7 35.8 45.5 51.6 32.0 42.2 18.5 51.6 23.3 35.8 10.1 25.9 26.6 25.6z"/>`,

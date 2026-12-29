@@ -4,7 +4,7 @@
  * than a logic slip, and most such slips fail silently at render time.
  */
 import { describe, it, expect } from 'vitest';
-import { geoArea } from 'd3-geo';
+import { geoArea, geoContains } from 'd3-geo';
 import { allCivilizations, events, eras } from '../data/index';
 import { prepare, validateDataset } from '../src/data/loader';
 import { shapesAt, toGeometry } from '../src/geo/territory';
@@ -45,6 +45,41 @@ describe('dataset integrity', () => {
   it.each([1850, 1900, 1925, 1950, 1975, 2025])('keeps the map populated in %i', (year) => {
     const alive = allCivilizations.filter((c) => year >= c.start && year <= c.end);
     expect(alive.length).toBeGreaterThan(20);
+  });
+
+  /**
+   * REGRESSION: some of the most populous places on earth were empty for centuries
+   * because whole states were missing. Northern China went blank with the Han and
+   * came back with the Tang; Rome itself was blank from 1075 to 1875.
+   */
+  it.each<[place: string, lon: number, lat: number, from: number, to: number]>([
+    ['Rome', 12.6, 42.1, -400, 2025],
+    ['the Loire', 2.4, 47.5, -300, 2025],
+    ['the English Midlands', -1.3, 52.3, 100, 2025],
+    ['Castile', -3.7, 40.3, -50, 2025],
+    ['Berlin', 13.0, 52.3, 1000, 2025],
+    ['Warsaw and Kraków', 20.5, 51.5, 1000, 1795],
+    ['Kyiv', 30.5, 50.2, 950, 1795],
+    ['Stockholm', 17.5, 59.6, 850, 2025],
+    ['the Yellow River', 112.0, 35.5, -1500, 2025],
+    ['the Yangtze', 114.0, 29.0, -100, 2025],
+    ['Delhi', 77.5, 27.8, 350, 2025],
+    ['the Tamil country', 78.5, 11.5, -250, 2025],
+    ['the Nile', 31.0, 27.0, -2050, 2025],
+    ['Baghdad', 44.2, 33.2, -1850, 1918],
+    ['Isfahan', 51.7, 32.7, -500, 2025],
+    ['Samarkand', 66.5, 39.8, 850, 1990],
+    ['Fez', -5.5, 33.4, 850, 2025],
+    ['central Java', 110.4, -7.4, 780, 2025],
+  ])('never lets %s go dark for long', (_place, lon, lat, from, to) => {
+    const { visibleIndex } = prepare(validateDataset(JSON.parse(JSON.stringify(bakeDataset()))));
+    let darkSince: number | null = null;
+    for (let year = from; year <= to; year += 10) {
+      const lit = visibleIndex.at(year).some((c) =>
+        shapesAt(c, year).some((s) => s.alpha > 0.1 && geoContains(toGeometry(s.rings), [lon, lat])));
+      darkSince = lit ? null : darkSince ?? year;
+      if (darkSince !== null) expect(year - darkSince, `dark since ${darkSince}`).toBeLessThan(120);
+    }
   });
 
   it('hands a colony over without redrawing its border', () => {

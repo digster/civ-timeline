@@ -1,6 +1,6 @@
 /** Mesoamerica, the Andes and North America. */
 import type { CivSource } from '../types';
-import { growing } from '../geometry';
+import { growing, outlines } from '../geometry';
 
 export const americas: CivSource[] = [
   {
@@ -132,5 +132,18 @@ export const americas: CivSource[] = [
       { year: 1100, rx: 3.8, ry: 3.0 },
       { year: 1400, rx: 1.8, ry: 1.5 },
     ], { seed: 1051 }),
+  },
+  {
+    id: 'chimu', name: 'Chimú Kingdom', region: 'americas', start: 900, end: 1470,
+    summary: 'Builders of Chan Chan, the largest adobe city in the world, on the desert coast of Peru. The Inca conquered them around 1470 and carried off their goldsmiths.',
+    territory: outlines([900, -79, -8.1, 0.9, 1.0], [1350, -79.0, -7.6, 1.3, 4.0, 25]),
+  },
+  {
+    id: 'haudenosaunee', name: 'Haudenosaunee Confederacy', region: 'americas', start: 1450, end: 2025,
+    summary: 'Five nations, later six, south of Lake Ontario, joined by a Great Law of Peace into a league older than any other government in North America. Also known as the Iroquois.',
+    territory: outlines(
+      [1450, -76.2, 42.9, 1.8, 0.9], [1680, -77.5, 43.0, 3.6, 1.7], [1779, -76.5, 42.9, 2.2, 1.1],
+      [1800, -76.5, 42.9, 1.0, 0.6],
+    ),
   },
 ];

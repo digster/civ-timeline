@@ -34,3 +34,7 @@ docs, and the GitHub Pages workflow.
 ## 2026-12-29 — Finish the open items
 
 - work on the things in still open. (The thin map after 1900, and similar colours on civilizations that share the map.)
+
+## 2026-12-29 — Judge the remaining blanks
+
+- see if there is anything worth solving for from the still blank section. (Countries below the threshold, Germany 1806–1871, emblems instead of photos.)

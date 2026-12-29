@@ -66,6 +66,23 @@ export const EMBLEM_MAP: Record<string, MotifName> = {
   'aboriginal-australia': 'boomerang', lapita: 'canoe', polynesia: 'canoe',
   'rapa-nui': 'moai', maori: 'spiral',
 
+  // States that fill the long gaps
+  babylonia: 'tablet', 'egypt-late': 'obelisk', turkmen: 'horse', nayaks: 'stepPyramid',
+  saba: 'palm', 'israel-judah': 'menorah', kushan: 'stupa', tamil: 'lotus',
+  sinhalese: 'lion', harsha: 'lotus', pratihara: 'sun', pala: 'wheel',
+  'three-kingdoms': 'bow', 'northern-southern': 'wheel', sui: 'wall',
+  'jin-jurchen': 'bow', liao: 'horse', huns: 'bow', khazar: 'horse',
+  'tibet-empire': 'mountain', tibet: 'wheel', 'golden-horde': 'yurt', bukhara: 'arch',
+  samanid: 'star8', ghaznavid: 'arch', khwarazm: 'star8', ayyubid: 'crescent',
+  morocco: 'star', afghanistan: 'mountain',
+  java: 'stupa', malacca: 'ship', mataram: 'crescent',
+  mutapa: 'enclosure', madagascar: 'bull', ashanti: 'scales', sokoto: 'crescent',
+  'congo-colony': 'tree', chimu: 'condor', haudenosaunee: 'tree',
+  ireland: 'spiral', visigoths: 'crown', 'anglo-saxons': 'longship', franks: 'crown',
+  'papal-states': 'cross', scotland: 'castle', denmark: 'anchor', poland: 'eagle',
+  sweden: 'crown', hungary: 'crown', castile: 'castle', 'crusader-states': 'cross',
+  naples: 'column', prussia: 'eagle',
+
   // Modern states
   'united-states': 'torch', canada: 'mapleLeaf', mexico: 'cactus', brazil: 'jaguar',
   argentina: 'sun', colombia: 'condor',

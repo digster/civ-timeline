@@ -484,7 +484,15 @@ test.describe('with reduced motion', () => {
       for (let i = 3; i < data.length; i += 4) if (data[i] > 8) hash = (hash * 31 + i) | 0;
       return hash;
     });
-    // Two moments while a single voyage, between fixed places, is in full swing.
+    // Two moments while a voyage between fixed places is in full swing, with no
+    // other event about to add marks of its own.
+    await page.route('**/civilizations.json', async (route) => {
+      const dataset = await (await route.fetch()).json();
+      dataset.events = dataset.events.filter((e: { id: string }) => e.id === 'polynesian-voyages');
+      await route.fulfill({ json: dataset });
+    });
+    await page.reload();
+    await expect(page.locator('#loading')).toHaveClass(/loading--hidden/);
     await seekTo(page, 1180);
     await expect(page.locator('.event-chip')).toHaveCount(1);
     await expect(page.locator('#event-banner')).toContainText('Polynesian');

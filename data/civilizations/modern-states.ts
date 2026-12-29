@@ -12,10 +12,11 @@
  * 50.0 million, and Mongolia, at 1.2%; Peru just misses, at 0.99%.) `MODERN_RULE`
  * lists them all and a test checks that every one is on the map to this day.
  *
- * Added to that are states that carry on from one the map already shows: Spain,
- * Portugal and the Netherlands beside their old empires, and both Koreas. The
- * only entry here that no longer exists is Austria-Hungary, one of the great
- * powers whose fall made the modern map.
+ * Added to that are states the map has shown without a break since before 1800,
+ * which would be odd to remove for being small now (Spain, Portugal, the
+ * Netherlands, Denmark, Sweden, Morocco, Afghanistan), both halves of Korea, and
+ * living peoples such as the Māori. The only entry here that no longer exists is
+ * Austria-Hungary, one of the powers whose fall made the modern map.
  *
  * WHAT IS DRAWN is who governed a place, not who claims it.
  */
@@ -258,7 +259,7 @@ export const modernStates: CivSource[] = [
   },
   {
     id: 'dr-congo', name: 'DR Congo', region: 'africa', start: 1960, end: TODAY,
-    summary: 'Once the private possession of Belgium’s King Leopold II, whose rule cost millions of lives. Independent since 1960, and home to most of the Congo rainforest.',
+    summary: 'Independent from Belgium in 1960, ruled by Mobutu Sese Seko from 1965 to 1997, and then torn by wars that drew in its neighbours. Home to most of the Congo rainforest.',
     territory: outlines([1960, ...LANDS.congo]),
   },
   {

@@ -17,6 +17,7 @@ export const LANDS = {
   algeria: land(2.8, 28.3, 8.2, 7.6),
   libya: land(17.2, 27.0, 7.2, 6.3),
   egypt: land(29.8, 26.8, 4.6, 4.9),
+  morocco: land(-6.2, 32.0, 4.2, 2.3, 35),
   sudan: land(30.0, 13.2, 7.4, 8.6),
   ethiopia: land(39.4, 8.9, 5.4, 5.2),
   kenya: land(37.9, 0.4, 3.8, 4.0),
@@ -36,6 +37,8 @@ export const LANDS = {
 
   // Asia
   turkey: land(35.2, 39.0, 7.2, 2.8),
+  syria: land(37.2, 34.6, 2.6, 2.7),
+  ceylon: land(80.7, 7.7, 1.3, 1.9),
   india: land(79.2, 21.8, 8.6, 11.0),
   pakistan: land(69.3, 30.2, 6.9, 3.3, 45),
   bangladesh: land(90.2, 23.9, 1.7, 2.3),
@@ -52,6 +55,13 @@ export const LANDS = {
   korea: land(127.7, 38.0, 2.4, 3.8),
   manchuria: land(126.0, 46.5, 4.8, 5.2),
   taiwan: land(121.0, 23.7, 0.9, 1.7),
+
+  // Europe
+  ireland: land(-8.0, 53.4, 1.9, 2.1),
+  iceland: land(-18.8, 64.9, 2.8, 1.7),
+  norway: land(15.5, 64.6, 1.7, 7.6, -36),
+  finland: land(26.3, 64.2, 2.6, 4.6),
+  greenland: land(-41.0, 72.0, 7.5, 11.5),
 
   // Oceania
   australia: land(134.0, -26.5, 19.0, 15.0),

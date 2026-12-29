@@ -1,6 +1,6 @@
 /** China, Korea and Japan. */
 import type { CivSource } from '../types';
-import { blob, growing, holding, kf } from '../geometry';
+import { blob, growing, holding, kf, outlines } from '../geometry';
 import { LANDS } from '../lands';
 
 export const eastAsia: CivSource[] = [
@@ -122,5 +122,33 @@ export const eastAsia: CivSource[] = [
       holding('Occupied Java', 1942, 1945, [1942, ...LANDS.java]),
       holding('Occupied Borneo', 1942, 1945, [1942, ...LANDS.borneo]),
     ],
+  },
+  {
+    id: 'three-kingdoms', name: 'Three Kingdoms & Jin', region: 'east-asia', start: 220, end: 420,
+    summary: 'Han China split between Wei, Shu and Wu, an age of warlords and strategists retold in China’s best-loved historical novel. The Jin dynasty reunited it in 280, then lost the north to invaders.',
+    territory: outlines(
+      [220, 111, 33, 11.5, 8.0], [300, 111, 33.3, 12.5, 8.4], [320, 113.5, 28.5, 9.0, 5.6],
+      [420, 113.5, 28.5, 9.0, 5.6],
+    ),
+  },
+  {
+    id: 'northern-southern', name: 'Northern & Southern Dynasties', region: 'east-asia', start: 386, end: 589,
+    summary: 'Dynasties of nomad descent ruled the north while Chinese courts held the south. Buddhism flourished under both, and carved the great cave temples of Yungang and Longmen.',
+    territory: outlines(
+      [386, 112.5, 39.5, 4.0, 2.4], [425, 112, 35.0, 10.0, 6.0], [440, 111.5, 32.5, 12.0, 9.0],
+    ),
+  },
+  {
+    id: 'sui', name: 'Sui Dynasty', region: 'east-asia', start: 581, end: 618,
+    summary: 'It reunited China after almost three centuries, dug the Grand Canal, and wore itself out within two generations. The Tang inherited the result.',
+    territory: outlines([581, 110, 35, 8.0, 4.6], [590, 110.5, 32.5, 12.5, 9.0]),
+  },
+  {
+    id: 'jin-jurchen', name: 'Jurchen Jin Dynasty', region: 'east-asia', start: 1115, end: 1234,
+    summary: 'Jurchens from the forests of Manchuria who overthrew the Liao and then, in 1127, drove the Song court out of northern China. The Mongols destroyed them in turn.',
+    territory: outlines(
+      [1115, 126, 45.5, 3.0, 3.0], [1130, 117, 40.5, 9.0, 8.0], [1215, 113.5, 36.0, 6.0, 4.0],
+      [1234, 113.5, 34.5, 4.5, 3.0],
+    ),
   },
 ];

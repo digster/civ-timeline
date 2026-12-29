@@ -1,6 +1,7 @@
 /** The Indian subcontinent. */
 import type { CivSource } from '../types';
-import { growing } from '../geometry';
+import { growing, outlines } from '../geometry';
+import { LANDS } from '../lands';
 
 export const southAsia: CivSource[] = [
   {
@@ -94,5 +95,53 @@ export const southAsia: CivSource[] = [
       { year: 1760, rx: 10.0, ry: 6.5 },
       { year: 1818, rx: 3.5, ry: 2.6 },
     ], { seed: 481, rotate: 15 }),
+  },
+  {
+    id: 'tamil', name: 'Tamil Kingdoms', region: 'south-asia', start: -300, end: 848,
+    summary: 'The Cheras, early Cholas and Pandyas, and later the Pallavas: rival kingdoms of the far south with a great classical literature, and a trade in pepper and pearls that reached Rome.',
+    territory: outlines(
+      [-300, 78.3, 10.8, 2.4, 2.6], [600, 78.6, 11.5, 2.6, 3.2], [848, 78.5, 10.8, 2.2, 2.6],
+    ),
+  },
+  {
+    id: 'sinhalese', name: 'Sinhalese Kingdoms', region: 'south-asia', start: -377, end: 1815,
+    summary: 'The kingdoms of Sri Lanka, from Anuradhapura, with its vast reservoirs and stupas, to Kandy, which held out in the hills against the Portuguese and Dutch until the British took it in 1815.',
+    territory: outlines(
+      [-377, 80.6, 8.2, 0.9, 1.1], [1150, ...LANDS.ceylon], [1500, ...LANDS.ceylon],
+      [1660, 80.7, 7.3, 0.8, 0.8],
+    ),
+  },
+  {
+    id: 'kushan', name: 'Kushan Empire', region: 'south-asia', start: 30, end: 375,
+    summary: 'Descended from steppe nomads, the Kushans joined Bactria to northern India, grew rich on the Silk Road between Rome and China, and helped carry Buddhism into Central Asia.',
+    territory: outlines(
+      [30, 67.5, 37.0, 4.0, 2.8], [127, 71.5, 32.5, 9.0, 8.0, -35], [240, 71.0, 33.0, 7.0, 6.0, -35],
+      [375, 72.0, 33.5, 2.4, 1.8],
+    ),
+  },
+  {
+    id: 'harsha', name: 'Harsha’s Empire', region: 'south-asia', start: 606, end: 647,
+    summary: 'King Harsha briefly reunited northern India from his capital at Kannauj, as the Chinese pilgrim Xuanzang recorded. It fell apart at his death.',
+    territory: outlines([606, 77.0, 29.0, 2.4, 1.8], [625, 81.0, 26.0, 7.6, 3.4, -10]),
+  },
+  {
+    id: 'pratihara', name: 'Pratiharas & Rajput Kingdoms', region: 'south-asia', start: 730, end: 1192,
+    summary: 'Kings who ruled northern India from Kannauj and checked the advance of the Arabs from Sindh, and the Rajput clans that followed them, too divided to stop the Ghurids in 1192.',
+    territory: outlines(
+      [730, 75.6, 26.6, 4.0, 3.0], [860, 77.5, 26.5, 7.4, 3.8], [1036, 76.5, 26.5, 5.8, 3.2],
+      [1192, 76.5, 26.8, 5.0, 3.0],
+    ),
+  },
+  {
+    id: 'pala', name: 'Pala Empire', region: 'south-asia', start: 750, end: 1161,
+    summary: 'Buddhist rulers of Bengal and Bihar, patrons of the great universities of Nalanda and Vikramashila, whose teachers carried Buddhism to Tibet.',
+    territory: outlines(
+      [750, 88.8, 24.2, 2.2, 1.8], [820, 86.0, 25.0, 6.0, 2.4], [1161, 87.5, 24.6, 2.6, 1.6],
+    ),
+  },
+  {
+    id: 'nayaks', name: 'Nayak Kingdoms', region: 'south-asia', start: 1529, end: 1736,
+    summary: 'Governors of Vijayanagara who became kings in their own right as that empire fell, and raised the towering gateways of the Meenakshi temple at Madurai.',
+    territory: outlines([1529, 78.2, 9.9, 1.0, 1.2], [1600, 78.5, 10.6, 1.8, 2.4]),
   },
 ];
