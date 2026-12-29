@@ -216,8 +216,8 @@ npm run data:build   # bake credits into the dataset
 The find step is an **authoring aid only**. A valid public-domain licence says
 nothing about whether the picture shows the right thing: real observed results
 included a Madrid beer factory for al-Andalus and Italian prisoners of war for
-Kanem-Bornu. `scripts/pin-media.ts` records every rejection with its reason, and
-holds the images picked by hand where the search kept missing.
+Kanem-Bornu. `scripts/pin-media.ts` records rejections with their reasons, and never
+touches what is already pinned; delete an entry to choose again.
 
 ## Key files
 

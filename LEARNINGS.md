@@ -71,6 +71,17 @@ Automated search proposes; a human pins. Scanned books (`.djvu`, `.pdf`,
 "Volume N", Internet Archive ids) are a large enough failure class to reject
 mechanically. See `scripts/pin-media.ts`, which records every rejection reason.
 
+The search itself has traps too:
+
+- **Results come back keyed by page id.** Sort by `index`, or the "first" result is
+  the oldest upload. This caused many of the wrong subjects above.
+- **A busy server says 200 OK** with an `error` in the body and no results. Unchecked,
+  that reads as "no such picture" and quietly loses dozens.
+- **When search is overloaded, browse instead.** `generator=categorymembers` and exact
+  `titles=` lookups do not touch the search cluster and find better pictures.
+- **Read where a title redirects.** "Portrait of Saladin" led to a page from a book on
+  water clocks, and a Kenyan-looking Maasai shield was from Tanzania.
+
 Also: **public-domain status attaches to the photograph, not the artifact.** A
 modern photo of the Great Sphinx is the photographer's copyright even though the
 subject is 4,500 years old. Always check the file, never reason from the subject's age.
