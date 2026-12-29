@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { allCivilizations } from '../data/index';
 import { EMBLEM_MAP } from '../data/emblem-map';
 import { renderEmblem, MOTIFS } from './motifs';
-import { civColor } from '../src/render/palette';
+import { COLOURS } from './bake';
 
 const OUT_DIR = join(process.cwd(), 'public', 'media', 'emblems');
 
@@ -19,20 +19,16 @@ async function main() {
   await mkdir(OUT_DIR, { recursive: true });
 
   const missing: string[] = [];
-  const regionCounts = new Map<string, number>();
   let written = 0;
 
   for (const civ of allCivilizations) {
-    const n = regionCounts.get(civ.region) ?? 0;
-    regionCounts.set(civ.region, n + 1);
-
     const motif = EMBLEM_MAP[civ.id];
     if (!motif || !(motif in MOTIFS)) {
       missing.push(civ.id);
       continue;
     }
 
-    const svg = renderEmblem(motif, civColor(civ.region, n));
+    const svg = renderEmblem(motif, COLOURS.get(civ.id)!);
     await writeFile(join(OUT_DIR, `${civ.id}.svg`), svg);
     written++;
   }

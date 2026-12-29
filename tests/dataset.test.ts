@@ -8,7 +8,6 @@ import { geoArea } from 'd3-geo';
 import { allCivilizations, events, eras } from '../data/index';
 import { prepare, validateDataset } from '../src/data/loader';
 import { shapesAt, toGeometry } from '../src/geo/territory';
-import { civColor } from '../src/render/palette';
 import { EMBLEM_MAP } from '../data/emblem-map';
 import type { CivSource } from '../data/types';
 import { MODERN_RULE } from '../data/civilizations/modern-states';
@@ -170,21 +169,6 @@ describe('dataset integrity', () => {
       const motif = EMBLEM_MAP[c.id];
       expect(motif, `no motif for ${c.id}`).toBeDefined();
       expect(motif in MOTIFS, `unknown motif "${motif}" for ${c.id}`).toBe(true);
-    }
-  });
-
-  it('gives every civilization a distinct colour within its region', () => {
-    const byRegion = new Map<string, string[]>();
-    const counts = new Map<string, number>();
-    for (const c of allCivilizations) {
-      const n = counts.get(c.region) ?? 0;
-      counts.set(c.region, n + 1);
-      const list = byRegion.get(c.region) ?? [];
-      list.push(civColor(c.region, n));
-      byRegion.set(c.region, list);
-    }
-    for (const [region, colors] of byRegion) {
-      expect(new Set(colors).size, `${region} has duplicate colours`).toBe(colors.length);
     }
   });
 

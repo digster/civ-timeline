@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img">
   <defs>
     <radialGradient id="bg" cx="35%" cy="28%" r="80%">
-      <stop offset="0%" stop-color="#6ec7dd" stop-opacity="0.55"/>
+      <stop offset="0%" stop-color="#1894cd" stop-opacity="0.55"/>
       <stop offset="100%" stop-color="#0b1220" stop-opacity="0.98"/>
     </radialGradient>
   </defs>
   <circle cx="32" cy="32" r="32" fill="url(#bg)"/>
-  <g fill="#6ec7dd" color="#6ec7dd"><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(0 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(45 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(90 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(135 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(180 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(225 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(270 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(315 32 32)"/><path d="M32 15a17 17 0 1 1 0 34 17 17 0 0 1 0-34zm0 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z" fill-rule="evenodd"/></g>
+  <g fill="#1894cd" color="#1894cd"><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(0 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(45 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(90 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(135 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(180 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(225 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(270 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(315 32 32)"/><path d="M32 15a17 17 0 1 1 0 34 17 17 0 0 1 0-34zm0 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z" fill-rule="evenodd"/></g>
 </svg>

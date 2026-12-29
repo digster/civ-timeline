@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { allCivilizations, eras, events } from '../data/index';
 import { quantizeRing } from '../data/geometry';
 import { TimeScale, yearsOnScreen } from '../src/core/timescale';
-import { civColor } from '../src/render/palette';
+import { assignColours } from './colors';
 import { SCHEMA_VERSION, type Civilization, type Dataset, type Keyframe, type Media } from '../src/data/schema';
 
 const ROOT = process.cwd();
@@ -69,23 +69,20 @@ const quantize = (frames: Keyframe[]): Keyframe[] =>
 
 const scale = new TimeScale();
 
+/** Every civilization's colour. Worked out once; the emblems use it too. */
+export const COLOURS = assignColours(allCivilizations);
+
 export function bakeDataset(): Dataset {
   const pinned = loadPinned();
 
-  // Colour index runs per region, so each region's hue family fans out evenly.
-  const regionCounts = new Map<string, number>();
-
   const civilizations: Civilization[] = allCivilizations.map((src) => {
-    const n = regionCounts.get(src.region) ?? 0;
-    regionCounts.set(src.region, n + 1);
-
     return {
       id: src.id,
       name: src.name,
       region: src.region,
       start: src.start,
       end: src.end,
-      color: civColor(src.region, n),
+      color: COLOURS.get(src.id)!,
       media: resolveMedia(src.id, pinned),
       summary: src.summary,
       territory: quantize(src.territory),
