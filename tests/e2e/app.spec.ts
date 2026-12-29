@@ -254,6 +254,30 @@ test('leaving the map ends the hover', async ({ page }) => {
   await expect(page.locator('#inspector')).toBeHidden();
 });
 
+/** The panel opens over the map, so it must not steal the hover that opened it. */
+test('hovering a territory underneath the details panel does not flicker', async ({ page }) => {
+  await seekTo(page, 1900);
+  const inspector = page.locator('#inspector');
+  await page.mouse.move(1180, 120); // eastern Siberia, behind the panel
+  await expect(inspector).toBeVisible();
+  const states = await page.evaluate(async () => {
+    const seen = new Set<boolean>();
+    for (let i = 0; i < 20; i++) {
+      seen.add(document.getElementById('inspector')!.hidden);
+      await new Promise(requestAnimationFrame);
+    }
+    return [...seen];
+  });
+  expect(states).toEqual([false]);
+
+  // Once pinned by a click it is there to be used, links and all.
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(inspector.locator('.inspector__name')).toHaveText('Russia');
+  await inspector.locator('a').first().hover({ timeout: 2000 });
+  await expect(inspector).toBeVisible();
+});
+
 test.describe('keyboard', () => {
   const isPlaying = (page: Page) => page.locator('#play').getAttribute('aria-label').then((l) => l === 'Pause');
 

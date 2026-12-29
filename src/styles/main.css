@@ -267,7 +267,9 @@ html, body {
   box-shadow: var(--shadow);
   font-size: 13px;
   line-height: 1.55;
+  pointer-events: none;
 }
+.inspector--pinned { pointer-events: auto; }
 
 .inspector__head {
   display: flex;

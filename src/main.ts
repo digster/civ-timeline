@@ -212,7 +212,7 @@ async function main() {
     eraLabel.textContent = eraAt(dataset.eras, year)?.label ?? '';
 
     const focused = focusId ? byId.get(focusId) : undefined;
-    if (focused) inspector.show(focused, year);
+    if (focused) inspector.show(focused, focused.id === state.selectedId);
     else inspector.hide();
   }
 
