@@ -22,3 +22,7 @@ Clarifications given:
 Implemented in full: scaffold, basemap, dataset (110 civilizations / 73 events),
 territory morphing, event choreography, timeline UI, media pipeline, tests,
 docs, and the GitHub Pages workflow.
+
+## 2026-12-29 — Improvement analysis
+
+- do an in-depth analysis for any improvements.
