@@ -17,6 +17,7 @@ export class Legend {
   private rows = new Map<string, HTMLButtonElement>();
   private callbacks: LegendCallbacks;
   private lastKey = '';
+  private focusId: string | null = null;
 
   constructor(root: HTMLElement, callbacks: LegendCallbacks) {
     this.root = root;
@@ -48,8 +49,10 @@ export class Legend {
       }
     }
 
-    for (const [id, row] of this.rows) {
-      row.setAttribute('aria-pressed', String(id === focusId));
+    if (focusId !== this.focusId) {
+      if (this.focusId) this.rows.get(this.focusId)?.setAttribute('aria-pressed', 'false');
+      if (focusId) this.rows.get(focusId)?.setAttribute('aria-pressed', 'true');
+      this.focusId = focusId;
     }
   }
 
@@ -57,7 +60,7 @@ export class Legend {
     const row = document.createElement('button');
     row.className = 'legend__item';
     row.type = 'button';
-    row.setAttribute('aria-pressed', 'false');
+    row.setAttribute('aria-pressed', String(civ.id === this.focusId));
     row.title = civ.name;
 
     const swatch = document.createElement('span');

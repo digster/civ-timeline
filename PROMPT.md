@@ -38,3 +38,7 @@ docs, and the GitHub Pages workflow.
 ## 2026-12-29 — Judge the remaining blanks
 
 - see if there is anything worth solving for from the still blank section. (Countries below the threshold, Germany 1806–1871, emblems instead of photos.)
+
+## 2026-12-29 — Work on what is left
+
+- work on the things from what's left. (Norway, Finland, Peru and Chile blank today; the medieval Balkans; Europe a cluster of dots around 1500, above all on a phone; the 50-row list on a short screen; playback on a low-end phone.)

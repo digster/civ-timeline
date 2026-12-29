@@ -68,8 +68,12 @@ export function toGeometry(rings: Ring[]): GeoJSON.MultiPolygon {
   };
 }
 
+const areas = new WeakMap<Ring[], number>();
+
 /** Approximate area in square degrees at the equator, for ranking by size. */
 export function ringsArea(rings: Ring[]): number {
+  const known = areas.get(rings);
+  if (known !== undefined) return known;
   let total = 0;
   for (const ring of rings) {
     let twice = 0;
@@ -82,6 +86,7 @@ export function ringsArea(rings: Ring[]): number {
     }
     total += Math.abs(twice / 2) * Math.cos((lat / ring.length) * (Math.PI / 180));
   }
+  areas.set(rings, total);
   return total;
 }
 
@@ -187,15 +192,23 @@ export function lifecycleAlpha(civ: MappedCivilization, year: number): number {
  * holding adds its own after it.
  */
 export function shapesAt(civ: MappedCivilization, year: number): RenderShape[] {
+  return resolveAt(civ, year)?.shapes ?? [];
+}
+
+/** Everything about where a civilization is at `year`, or null if it is not shown. */
+export function resolveAt(
+  civ: MappedCivilization, year: number,
+): { shapes: RenderShape[]; alpha: number; anchor: LonLat } | null {
   const alpha = lifecycleAlpha(civ, year);
-  if (alpha <= 0) return [];
+  if (alpha <= 0) return null;
 
   const shapes = interpolate(civ.territory, year, alpha);
+  const anchor = civ.seat ?? centreOf(shapes);
   for (const holding of civ.holdings ?? []) {
     const held = holdingAlpha(holding, civ, year);
     if (held > 0) shapes.push(...interpolate(holding.territory, year, alpha * held));
   }
-  return shapes;
+  return { shapes, alpha, anchor };
 }
 
 /** Years over which a holding fades in when won and out when lost. */
@@ -241,8 +254,10 @@ function interpolate(frames: Keyframe[], year: number, alpha: number): RenderSha
  * somewhere to be drawn.
  */
 export function anchorAt(civ: Civilization, year: number): LonLat {
-  if (civ.seat) return civ.seat;
-  const shapes = interpolate(civ.territory, year, 1);
+  return civ.seat ?? centreOf(interpolate(civ.territory, year, 1));
+}
+
+function centreOf(shapes: RenderShape[]): LonLat {
   // Use the most opaque shape so the emblem tracks the dominant form mid-dissolve.
   let best = shapes[0];
   for (const s of shapes) if (s.alpha > best.alpha) best = s;

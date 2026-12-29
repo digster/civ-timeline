@@ -58,6 +58,7 @@ function paintScene(
   focusId: string | null,
   style: TerritoryStyle,
 ): void {
+  ctx.lineJoin = 'round';
   for (const { civ, shapes } of scene) {
     const override = overrides.get(civ.id);
     const baseColor = override?.colorMix
@@ -68,42 +69,49 @@ function paintScene(
     // clearly without hiding the surrounding political context.
     const focusDim = focusId && focusId !== civ.id ? 0.32 : 1;
 
-    for (const group of groupAlike(shapes)) {
-      const alpha = group.alpha * (override?.alphaScale ?? 1) * focusDim;
-      if (alpha <= 0.004) continue;
+    const focused = civ.id === focusId;
+    const offset = tremble(year, override?.shake ?? 0);
+    ctx.lineWidth = focused ? style.lineWidth * 1.8 : style.lineWidth;
 
-      ctx.save();
-      applyShapeTransform(ctx, projection, group.lands[0], group.scale, tremble(year, override?.shake ?? 0));
+    for (const group of groupAlike(shapes)) {
+      const alpha = Math.min(1, group.alpha * (override?.alphaScale ?? 1) * focusDim);
+      if (alpha <= 0.004) continue;
 
       let path = projection.outlineOf(group.lands[0]);
       if (group.lands.length > 1) {
         path = new Path2D(path);
-        for (const land of group.lands.slice(1)) path.addPath(projection.outlineOf(land));
+        for (let i = 1; i < group.lands.length; i++) path.addPath(projection.outlineOf(group.lands[i]));
       }
 
+      // Most lands just sit there. Saving and restoring the whole canvas state
+      // for each would cost more than painting them.
+      const special = focused || group.scale !== 1 || offset[0] !== 0 || offset[1] !== 0;
+      if (special) {
+        ctx.save();
+        applyShapeTransform(ctx, projection, group.lands[0], group.scale, offset);
+      }
+
+      ctx.fillStyle = baseColor;
       if (override?.hatch) {
-        const vp = projection.currentViewport;
-        fillHatched(ctx, path, baseColor, alpha * style.fillAlpha, override.hatch, vp);
+        fillHatched(ctx, path, alpha * style.fillAlpha, override.hatch, projection.currentViewport);
       } else {
-        ctx.fillStyle = rgba(baseColor, alpha * style.fillAlpha);
+        ctx.globalAlpha = alpha * style.fillAlpha;
         ctx.fill(path);
       }
 
-      ctx.strokeStyle = rgba(baseColor, alpha * style.strokeAlpha);
-      ctx.lineWidth = civ.id === focusId ? style.lineWidth * 1.8 : style.lineWidth;
-      ctx.lineJoin = 'round';
-
       // A soft outer glow lifts the territory off the dark ocean; only on the
       // focused civilization, since shadowBlur is expensive per shape.
-      if (civ.id === focusId) {
+      if (focused) {
         ctx.shadowColor = rgba(baseColor, 0.8);
         ctx.shadowBlur = 14;
       }
+      ctx.strokeStyle = baseColor;
+      ctx.globalAlpha = alpha * style.strokeAlpha;
       ctx.stroke(path);
-
-      ctx.restore();
+      if (special) ctx.restore();
     }
   }
+  ctx.globalAlpha = 1;
 }
 
 /**
@@ -154,12 +162,11 @@ function applyShapeTransform(
 function fillHatched(
   ctx: CanvasRenderingContext2D,
   path: Path2D,
-  color: string,
   alpha: number,
   intensity: number,
   viewport: { width: number; height: number },
 ): void {
-  ctx.fillStyle = rgba(color, alpha * 0.6);
+  ctx.globalAlpha = alpha * 0.6;
   ctx.fill(path);
 
   ctx.save();
@@ -175,7 +182,8 @@ function fillHatched(
     hatch.moveTo(x, 0);
     hatch.lineTo(x + h, h);
   }
-  ctx.strokeStyle = rgba('#ffffff', Math.min(0.5, alpha * intensity));
+  ctx.strokeStyle = '#ffffff';
+  ctx.globalAlpha = Math.min(0.5, alpha * intensity);
   ctx.lineWidth = 1;
   ctx.stroke(hatch);
   ctx.restore();

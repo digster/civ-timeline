@@ -7,11 +7,14 @@
  * that distortion would actively misinform. geoNaturalEarth1 is a compromise
  * projection that keeps continental areas broadly honest and shapes recognisable.
  */
-import { geoNaturalEarth1, geoPath, type GeoProjection, type GeoPath } from 'd3-geo';
+import {
+  geoNaturalEarth1, geoNaturalEarth1Raw, geoPath, type GeoProjection, type GeoPath,
+} from 'd3-geo';
 import { Path2DContext } from './path2d';
 import type { Camera } from '../core/store';
 import type { LonLat, Ring } from '../data/schema';
-import { toGeometry } from './territory';
+
+const RADIANS = Math.PI / 180;
 
 export interface Viewport {
   width: number;
@@ -93,10 +96,37 @@ export class MapProjection {
   outlineOf(rings: Ring[]): Path2D {
     let path = this.outlines.get(rings);
     if (!path) {
-      path = this.toPath2D(toGeometry(rings));
+      path = new Path2D();
+      for (const points of this.projectRings(rings)) {
+        path.moveTo(points[0], points[1]);
+        for (let i = 2; i < points.length; i += 2) path.lineTo(points[i], points[i + 1]);
+        path.closePath();
+      }
       this.outlines.set(rings, path);
     }
     return path;
+  }
+
+  /**
+   * Project rings vertex by vertex, each into a flat [x0, y0, x1, y1, ...].
+   *
+   * This skips d3's own path machinery, which treats every edge as an arc on a
+   * sphere and checks it against the edge of the map. Territories need neither:
+   * their edges are short and no ring crosses the date line. It is several times
+   * faster, and they are redrawn on every frame.
+   */
+  projectRings(rings: Ring[]): Float64Array[] {
+    const k = this.projection.scale();
+    const [tx, ty] = this.projection.translate();
+    return rings.map((ring) => {
+      const points = new Float64Array(ring.length * 2);
+      for (let i = 0; i < ring.length; i++) {
+        const [x, y] = geoNaturalEarth1Raw(ring[i][0] * RADIANS, ring[i][1] * RADIANS);
+        points[2 * i] = tx + k * x;
+        points[2 * i + 1] = ty - k * y;
+      }
+      return points;
+    });
   }
 
   get currentViewport(): Viewport { return this.viewport; }

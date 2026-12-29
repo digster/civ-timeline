@@ -58,6 +58,28 @@ const emblemTouches = ({ x, y, r }: Placed, box: Box) => {
   return Math.hypot(x - nearestX, y - nearestY) < r;
 };
 
+/** Movement too small to see, in pixels. */
+const STILL = 0.25;
+
+/** Put a badge at a point on the stage, leaving alone whatever is already right. */
+function place({ el, shown }: Badge, [x, y]: [number, number], opacity: number): void {
+  if (!(Math.abs(x - shown.x) < STILL && Math.abs(y - shown.y) < STILL)) {
+    // translate3d keeps the badge on the compositor rather than triggering
+    // layout for every one of them every frame.
+    el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+    shown.x = x;
+    shown.y = y;
+  }
+  if (opacity !== shown.opacity) {
+    el.style.opacity = String(opacity);
+    shown.opacity = opacity;
+  }
+  if (!shown.visible) {
+    el.style.display = '';
+    shown.visible = true;
+  }
+}
+
 export interface LabelCallbacks {
   onHover: (civId: string | null) => void;
   onSelect: (civId: string) => void;
@@ -67,6 +89,8 @@ interface Badge {
   el: HTMLElement;
   img: HTMLImageElement;
   name: HTMLElement;
+  /** What the element shows now, so that only real changes touch the DOM. */
+  shown: { x: number; y: number; opacity: number; look: string; visible: boolean };
 }
 
 export class LabelLayer {
@@ -106,7 +130,7 @@ export class LabelLayer {
     el.addEventListener('click', () => this.callbacks.onSelect(civ.id));
 
     this.overlay.appendChild(el);
-    return { el, img, name };
+    return { el, img, name, shown: { x: NaN, y: NaN, opacity: NaN, look: '', visible: true } };
   }
 
   /** Position badges for the civilizations in the scene. */
@@ -138,14 +162,8 @@ export class LabelLayer {
         this.pool.set(civ.id, badge);
       }
 
-      // translate3d keeps the badge on the compositor rather than triggering
-      // layout for every one of them every frame.
-      badge.el.style.transform =
-        `translate3d(${screen[0]}px, ${screen[1]}px, 0) translate(-50%, -50%)`;
-
       const dimmed = focusId && focusId !== civ.id ? 0.35 : 1;
-      badge.el.style.opacity = String(Math.min(1, alpha * 1.4) * dimmed);
-      badge.el.style.display = '';
+      place(badge, screen, Math.round(Math.min(1, alpha * 1.4) * dimmed * 100) / 100);
 
       const [x, y] = screen;
       // The focused civilization always shows in full.
@@ -165,15 +183,22 @@ export class LabelLayer {
         && placed.every((other) => other === p || !emblemTouches(other, box));
       if (clear) captions.push(box);
 
-      p.badge.name.style.display = clear || focused ? '' : 'none';
-      p.badge.el.classList.toggle('civ-badge--small', p.size === 'small');
-      p.badge.el.classList.toggle('civ-badge--dot', p.size === 'dot');
-      p.badge.el.classList.toggle('civ-badge--focused', focused);
+      const look = [
+        'civ-badge', `civ-badge--${p.size}`,
+        focused ? 'civ-badge--focused' : '', clear || focused ? '' : 'civ-badge--unnamed',
+      ].join(' ');
+      if (look !== p.badge.shown.look) {
+        p.badge.el.className = look;
+        p.badge.shown.look = look;
+      }
     }
 
     // Hide (do not destroy) badges that left the map, so they can be reused.
     for (const [id, badge] of this.pool) {
-      if (!seen.has(id)) badge.el.style.display = 'none';
+      if (!seen.has(id) && badge.shown.visible) {
+        badge.el.style.display = 'none';
+        badge.shown.visible = false;
+      }
     }
   }
 

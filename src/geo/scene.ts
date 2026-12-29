@@ -7,7 +7,7 @@
  */
 import type { MappedCivilization } from '../core/lifecycle';
 import type { LonLat } from '../data/schema';
-import { anchorAt, lifecycleAlpha, ringsArea, shapesAt, type RenderShape } from './territory';
+import { resolveAt, ringsArea, type RenderShape } from './territory';
 
 export interface SceneItem {
   civ: MappedCivilization;
@@ -27,15 +27,11 @@ export interface SceneItem {
 export function buildScene(civs: readonly MappedCivilization[], year: number): SceneItem[] {
   const items: SceneItem[] = [];
   for (const civ of civs) {
-    const shapes = shapesAt(civ, year);
-    if (shapes.length === 0) continue;
-    items.push({
-      civ,
-      shapes,
-      alpha: lifecycleAlpha(civ, year),
-      anchor: anchorAt(civ, year),
-      size: shapes.reduce((sum, s) => sum + ringsArea(s.rings), 0),
-    });
+    const at = resolveAt(civ, year);
+    if (!at) continue;
+    let size = 0;
+    for (const shape of at.shapes) size += ringsArea(shape.rings);
+    items.push({ civ, ...at, size });
   }
   return items.sort((a, b) => b.size - a.size);
 }
