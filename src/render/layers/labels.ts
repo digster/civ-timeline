@@ -11,29 +11,11 @@
  */
 import type { MappedCivilization } from '../../core/lifecycle';
 import type { MapProjection } from '../../geo/projection';
-import { anchorAt, lifecycleAlpha, shapesAt } from '../../geo/territory';
+import type { SceneItem } from '../../geo/scene';
 
 /** Half-extents of a caption's exclusion zone, in screen pixels. */
 const LABEL_W = 62;
 const LABEL_H = 20;
-
-/** Rough lon/lat extent of a civilization, used to rank label priority. */
-function extentOf(civ: MappedCivilization, year: number): number {
-  let best = 0;
-  for (const shape of shapesAt(civ, year)) {
-    for (const ring of shape.rings) {
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (const [lon, lat] of ring) {
-        if (lon < minX) minX = lon;
-        if (lon > maxX) maxX = lon;
-        if (lat < minY) minY = lat;
-        if (lat > maxY) maxY = lat;
-      }
-      best = Math.max(best, (maxX - minX) * (maxY - minY));
-    }
-  }
-  return best;
-}
 
 export interface LabelCallbacks {
   onHover: (civId: string | null) => void;
@@ -95,26 +77,19 @@ export class LabelLayer {
     return { el, img, name };
   }
 
-  /** Position badges for the civilizations alive at `year`. */
-  update(civs: MappedCivilization[], year: number, projection: MapProjection, focusId: string | null): void {
+  /** Position badges for the civilizations in the scene. */
+  update(scene: readonly SceneItem[], projection: MapProjection, focusId: string | null): void {
     const seen = new Set<string>();
 
-    // Place larger territories first so that when labels collide in a crowded
+    // The scene is ordered largest first, so when labels collide in a crowded
     // region (medieval Europe, the Mesoamerican highlands) the minor polity
     // loses its caption rather than the major one.
     const placed: Array<{ x: number; y: number }> = [];
-    const candidates = civs
-      .map((civ) => {
-        const alpha = lifecycleAlpha(civ, year);
-        if (alpha <= 0.06) return null;
-        const screen = projection.project(anchorAt(civ, year));
-        if (!screen) return null;
-        return { civ, screen, alpha, extent: extentOf(civ, year) };
-      })
-      .filter((c): c is NonNullable<typeof c> => c !== null)
-      .sort((a, b) => b.extent - a.extent);
 
-    for (const { civ, screen, alpha } of candidates) {
+    for (const { civ, alpha, anchor } of scene) {
+      if (alpha <= 0.06) continue;
+      const screen = projection.project(anchor);
+      if (!screen) continue;
       seen.add(civ.id);
       let badge = this.pool.get(civ.id);
       if (!badge) {

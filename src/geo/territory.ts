@@ -59,6 +59,35 @@ export function centroid(rings: Ring[]): LonLat {
   return count === 0 ? [0, 0] : [sumX / count, sumY / count];
 }
 
+/**
+ * GeoJSON for a ring set. Every ring is its own polygon: in GeoJSON the second
+ * ring of a Polygon is a HOLE, so separate lands must not share one.
+ */
+export function toGeometry(rings: Ring[]): GeoJSON.MultiPolygon {
+  return {
+    type: 'MultiPolygon',
+    // GeoJSON requires closed rings; our authored rings are open.
+    coordinates: rings.map((ring) => [[...ring, ring[0]]]),
+  };
+}
+
+/** Approximate area in square degrees at the equator, for ranking by size. */
+export function ringsArea(rings: Ring[]): number {
+  let total = 0;
+  for (const ring of rings) {
+    let twice = 0;
+    let lat = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const [x0, y0] = ring[i];
+      const [x1, y1] = ring[(i + 1) % ring.length];
+      twice += x0 * y1 - x1 * y0;
+      lat += y0;
+    }
+    total += Math.abs(twice / 2) * Math.cos((lat / ring.length) * (Math.PI / 180));
+  }
+  return total;
+}
+
 /** True when two keyframes share ring/vertex structure, enabling a true morph. */
 export function isMorphable(a: Keyframe, b: Keyframe): boolean {
   if (a.rings.length !== b.rings.length) return false;

@@ -192,3 +192,22 @@ test('living civilizations are still on the map today', async ({ page }) => {
   await expect.poll(() => paintedPixels(page, 'territory')).toBeGreaterThan(500);
   await expect(page.locator('.civ-badge:visible').first()).toHaveCSS('opacity', '1');
 });
+
+/**
+ * REGRESSION: at a device pixel ratio of 2 (every Retina Mac, most phones) no
+ * territory responded to the pointer at all, because the click position and the
+ * path it was tested against were in different units.
+ */
+for (const deviceScaleFactor of [1, 2]) {
+  test.describe(`at device pixel ratio ${deviceScaleFactor}`, () => {
+    test.use({ deviceScaleFactor });
+
+    test('hovering a territory opens its details', async ({ page }) => {
+      await seekTo(page, 1200);
+      // Queensland: inside Aboriginal Australia, well clear of its badge.
+      const badge = (await page.locator('.civ-badge:visible', { hasText: 'Aboriginal Australia' }).boundingBox())!;
+      await page.mouse.move(badge.x + badge.width / 2 + 45, badge.y - 12);
+      await expect(page.locator('.inspector__name')).toHaveText('Aboriginal Australia');
+    });
+  });
+}

@@ -17,8 +17,10 @@ import { loadDataset, type LoadedData } from './data/loader';
 import { MapProjection, clampCamera } from './geo/projection';
 import { Basemap, DARK_THEME } from './geo/basemap';
 import { anchorAt } from './geo/territory';
+import { buildScene, type SceneItem } from './geo/scene';
+import { civilizationAt } from './geo/picking';
 import { Stage } from './render/stage';
-import { drawTerritories, pickCivilization } from './render/layers/territory';
+import { drawTerritories } from './render/layers/territory';
 import { drawEvents } from './render/layers/events';
 import { LabelLayer } from './render/layers/labels';
 import { Timeline } from './ui/timeline';
@@ -108,6 +110,8 @@ async function main() {
 
   // ---- Render loop ----
   let renderQueued = false;
+  /** What is on screen now, kept so the pointer picks from the same picture. */
+  let scene: SceneItem[] = [];
 
   /** Coalesce redraw requests so several interactions in one frame draw once. */
   function requestRender(): void {
@@ -128,15 +132,12 @@ async function main() {
 
     basemap.draw(stage.layers.basemap, projection, DARK_THEME, stage.dpr);
 
-    const visible = visibleIndex.at(year);
+    scene = buildScene(visibleIndex.at(year), year);
     const activeEvents = eventIndex.activeAt(year);
     const overrides = buildOverrides(activeEvents, (id) => byId.get(id), year);
     const focusId = state.hoveredId ?? state.selectedId;
 
-    drawTerritories(
-      stage.layers.territory, projection, visible, year,
-      overrides, state.selectedId, state.hoveredId,
-    );
+    drawTerritories(stage.layers.territory, projection, scene, overrides, focusId);
 
     drawEvents(
       stage.layers.events, projection, activeEvents,
@@ -144,7 +145,7 @@ async function main() {
       (id) => byId.get(id)?.color ?? '#ffffff',
     );
 
-    labels.update(visible, year, projection, focusId);
+    labels.update(scene, projection, focusId);
     legend.update(livingIndex.at(year), focusId);
     banner.update(activeEvents);
 
@@ -221,6 +222,12 @@ async function main() {
     let lastX = 0;
     let lastY = 0;
 
+    /** Id of the civilization under a pointer event, if any. */
+    const pick = (ev: PointerEvent): string | null => {
+      const rect = root.getBoundingClientRect();
+      return civilizationAt(projection, scene, [ev.clientX - rect.left, ev.clientY - rect.top])?.id ?? null;
+    };
+
     root.addEventListener('pointerdown', (ev) => {
       // Badges handle their own clicks; ignore drags that start on one.
       if ((ev.target as HTMLElement).closest('.civ-badge')) return;
@@ -256,13 +263,7 @@ async function main() {
       if (moved) return;
       if ((ev.target as HTMLElement).closest('.civ-badge')) return;
 
-      const rect = root.getBoundingClientRect();
-      const hit = pickCivilization(
-        stage.layers.territory, projection,
-        visibleIndex.at(clock.year), clock.year,
-        ev.clientX - rect.left, ev.clientY - rect.top,
-      );
-      view.set({ selectedId: hit ? hit.id : null });
+      view.set({ selectedId: pick(ev) });
       requestRender();
     });
 
@@ -283,13 +284,7 @@ async function main() {
     root.addEventListener('pointermove', (ev) => {
       if (panning) return;
       if ((ev.target as HTMLElement).closest('.civ-badge')) return;
-      const rect = root.getBoundingClientRect();
-      const hit = pickCivilization(
-        stage.layers.territory, projection,
-        visibleIndex.at(clock.year), clock.year,
-        ev.clientX - rect.left, ev.clientY - rect.top,
-      );
-      const id = hit ? hit.id : null;
+      const id = pick(ev);
       if (id !== view.get().hoveredId) {
         view.set({ hoveredId: id });
         requestRender();

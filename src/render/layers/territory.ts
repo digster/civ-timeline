@@ -9,9 +9,9 @@
  * context's implicit current path — see geo/path2d.ts for why that matters.
  */
 import type { Ring } from '../../data/schema';
-import type { MappedCivilization } from '../../core/lifecycle';
 import type { MapProjection } from '../../geo/projection';
-import { shapesAt, centroid } from '../../geo/territory';
+import type { SceneItem } from '../../geo/scene';
+import { centroid, toGeometry } from '../../geo/territory';
 import { rgba, mixHex } from '../palette';
 
 export interface TerritoryStyle {
@@ -42,31 +42,15 @@ export interface TerritoryOverride {
 
 export type OverrideMap = Map<string, TerritoryOverride>;
 
-/** Convert a lon/lat ring set into a GeoJSON polygon d3 can path. */
-function toPolygon(rings: Ring[]): GeoJSON.Polygon {
-  return {
-    type: 'Polygon',
-    // GeoJSON requires closed rings; our authored rings are open.
-    coordinates: rings.map((ring) => [...ring, ring[0]]),
-  };
-}
-
 export function drawTerritories(
   ctx: CanvasRenderingContext2D,
   projection: MapProjection,
-  civs: MappedCivilization[],
-  year: number,
+  scene: readonly SceneItem[],
   overrides: OverrideMap,
-  selectedId: string | null,
-  hoveredId: string | null,
+  focusId: string | null,
   style: TerritoryStyle = DEFAULT_TERRITORY_STYLE,
 ): void {
-  const focusId = hoveredId ?? selectedId;
-
-  for (const civ of civs) {
-    const shapes = shapesAt(civ, year);
-    if (shapes.length === 0) continue;
-
+  for (const { civ, shapes } of scene) {
     const override = overrides.get(civ.id);
     const baseColor = override?.colorMix
       ? mixHex(civ.color, override.colorMix.color, override.colorMix.t)
@@ -83,14 +67,14 @@ export function drawTerritories(
       ctx.save();
       applyShapeTransform(ctx, projection, shape.rings, shape.scale, override?.shake ?? 0);
 
-      const path = projection.toPath2D(toPolygon(shape.rings));
+      const path = projection.toPath2D(toGeometry(shape.rings));
 
       if (override?.hatch) {
         const vp = projection.currentViewport;
         fillHatched(ctx, path, baseColor, alpha * style.fillAlpha, override.hatch, vp);
       } else {
         ctx.fillStyle = rgba(baseColor, alpha * style.fillAlpha);
-        ctx.fill(path, 'evenodd');
+        ctx.fill(path);
       }
 
       ctx.strokeStyle = rgba(baseColor, alpha * style.strokeAlpha);
@@ -151,10 +135,10 @@ function fillHatched(
   viewport: { width: number; height: number },
 ): void {
   ctx.fillStyle = rgba(color, alpha * 0.6);
-  ctx.fill(path, 'evenodd');
+  ctx.fill(path);
 
   ctx.save();
-  ctx.clip(path, 'evenodd');
+  ctx.clip(path);
 
   // Hatch across the CSS-pixel viewport. ctx.canvas.width is in DEVICE pixels
   // and the context is already DPR-scaled, so using it would over-draw by the
@@ -170,25 +154,4 @@ function fillHatched(
   ctx.lineWidth = 1;
   ctx.stroke(hatch);
   ctx.restore();
-}
-
-/** Hit-test: which civilization is under this screen point, if any. */
-export function pickCivilization(
-  ctx: CanvasRenderingContext2D,
-  projection: MapProjection,
-  civs: MappedCivilization[],
-  year: number,
-  px: number,
-  py: number,
-): MappedCivilization | null {
-  // Iterate in reverse so the last-drawn (topmost) territory wins.
-  for (let i = civs.length - 1; i >= 0; i--) {
-    const civ = civs[i];
-    for (const shape of shapesAt(civ, year)) {
-      if (shape.alpha < 0.05) continue;
-      const path = projection.toPath2D(toPolygon(shape.rings));
-      if (ctx.isPointInPath(path, px, py, 'evenodd')) return civ;
-    }
-  }
-  return null;
 }

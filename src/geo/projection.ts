@@ -57,10 +57,15 @@ export class MapProjection {
     return p ? [p[0], p[1]] : null;
   }
 
-  /** Inverse-project screen pixels back to lon/lat. */
+  /** Inverse-project screen pixels back to lon/lat, or null if off the globe. */
   invert(px: [number, number]): LonLat | null {
     const p = this.projection.invert?.(px);
-    return p ? [p[0], p[1]] : null;
+    if (!p) return null;
+    // Points beside the globe still invert, wrapped round to somewhere on the
+    // far side. Projecting back exposes them: they do not return to `px`.
+    const back = this.project([p[0], p[1]]);
+    if (!back || Math.hypot(back[0] - px[0], back[1] - px[1]) > 1) return null;
+    return [p[0], p[1]];
   }
 
   /** A d3 path generator bound to a canvas context (for direct painting). */
