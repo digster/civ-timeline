@@ -80,15 +80,37 @@ export class MapProjection {
   get currentViewport(): Viewport { return this.viewport; }
 }
 
+/** At 1 the whole world is in view; there is nothing further out to see. */
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 8;
+
 /** Clamp a camera to sane limits so the map cannot be lost off-screen. */
 export function clampCamera(camera: Camera, viewport: Viewport): Camera {
-  const scale = Math.min(8, Math.max(1, camera.scale));
+  const scale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, camera.scale));
   // Allowed pan grows with zoom; at scale 1 the map is fully framed so no pan.
   const maxX = (viewport.width * (scale - 1)) / 2;
   const maxY = (viewport.height * (scale - 1)) / 2;
   return {
     scale,
-    x: Math.min(maxX, Math.max(-maxX, camera.x)),
-    y: Math.min(maxY, Math.max(-maxY, camera.y)),
+    // `|| 0` turns the -0 that comes out at the outermost zoom into a plain 0.
+    x: Math.min(maxX, Math.max(-maxX, camera.x)) || 0,
+    y: Math.min(maxY, Math.max(-maxY, camera.y)) || 0,
+  };
+}
+
+/** Zoom by `factor` while the place under `point` stays where it is on screen. */
+export function zoomAt(
+  camera: Camera, viewport: Viewport, point: [number, number], factor: number,
+): Camera {
+  // Limit the scale first: correcting the pan for zoom that is then refused
+  // would make the map slide at the limits.
+  const scale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, camera.scale * factor));
+  const k = scale / camera.scale;
+  const fromCentreX = point[0] - viewport.width / 2;
+  const fromCentreY = point[1] - viewport.height / 2;
+  return {
+    scale,
+    x: fromCentreX - k * (fromCentreX - camera.x),
+    y: fromCentreY - k * (fromCentreY - camera.y),
   };
 }

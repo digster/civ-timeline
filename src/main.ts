@@ -28,6 +28,8 @@ import { Legend } from './ui/legend';
 import { Inspector } from './ui/inspector';
 import { EventBanner } from './ui/banner';
 import { renderCredits } from './ui/credits';
+import { attachKeyboard } from './ui/keyboard';
+import { attachMapControls } from './ui/mapControls';
 
 /** Vite injects the Pages base path here; assets must be requested relative to it. */
 const BASE = import.meta.env.BASE_URL;
@@ -99,11 +101,27 @@ async function main() {
   });
 
   renderCredits(el('credits-panel'), dataset);
-  setupCreditsToggle();
+  const credits = setupCredits();
   setupPlayButton();
   setupSpeedSelect();
-  setupKeyboard();
-  setupMapInteraction();
+
+  attachKeyboard(clock, () => {
+    // One press undoes one thing, the topmost first.
+    if (credits.open) credits.toggle();
+    else { view.set({ selectedId: null }); requestRender(); }
+  });
+
+  attachMapControls({
+    root: stage.root,
+    viewport: () => ({ width: stage.width, height: stage.height }),
+    camera: () => view.get().camera,
+    onCamera: moveCamera,
+    onHover: (point) => {
+      const id = point && pick(point);
+      if (id !== view.get().hoveredId) focusCallbacks.onHover(id);
+    },
+    onTap: (point) => { view.set({ selectedId: pick(point) }); requestRender(); },
+  });
 
   // ---- Render loop ----
   let renderQueued = false;
@@ -116,7 +134,10 @@ async function main() {
 
   /** Move the camera, favouring speed until it stops moving. */
   function moveCamera(camera: Camera): void {
-    view.set({ camera: clampCamera(camera, { width: stage.width, height: stage.height }) });
+    const next = clampCamera(camera, { width: stage.width, height: stage.height });
+    view.set({ camera: next });
+    // Zoomed right out there is nowhere to pan to, so do not offer the hand.
+    stage.root.classList.toggle('stage--zoomed', next.scale > 1);
     clearTimeout(settleTimer);
     settleTimer = setTimeout(() => { settleTimer = undefined; requestRender(); }, CAMERA_SETTLE_MS);
     requestRender();
@@ -207,100 +228,20 @@ async function main() {
     });
   }
 
-  function setupCreditsToggle(): void {
+  function setupCredits() {
     const button = el<HTMLButtonElement>('credits-toggle');
     const panel = el('credits-panel');
-    button.addEventListener('click', () => {
-      const open = panel.hidden;
-      panel.hidden = !open;
-      button.setAttribute('aria-expanded', String(open));
-    });
-  }
-
-  function setupKeyboard(): void {
-    window.addEventListener('keydown', (ev) => {
-      // Never steal keys from a focused control (the speed select, the scrubber).
-      const target = ev.target as HTMLElement | null;
-      if (target && /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName)) return;
-      if (target?.id === 'scrubber') return;
-
-      switch (ev.key) {
-        case ' ': ev.preventDefault(); clock.toggle(); break;
-        case 'ArrowLeft': ev.preventDefault(); clock.step(ev.shiftKey ? -100 : -10); break;
-        case 'ArrowRight': ev.preventDefault(); clock.step(ev.shiftKey ? 100 : 10); break;
-        case 'Home': ev.preventDefault(); clock.seek(dataset.timeline.start); break;
-        case 'End': ev.preventDefault(); clock.seek(dataset.timeline.end); break;
-        case 'Escape': view.set({ selectedId: null }); requestRender(); break;
-      }
-    });
-  }
-
-  /** Click-to-select on the map, plus drag-to-pan and wheel-to-zoom. */
-  function setupMapInteraction(): void {
-    const root = stage.root;
-    let panning = false;
-    let moved = false;
-    let lastX = 0;
-    let lastY = 0;
-
-    /** Id of the civilization under a pointer event, if any. */
-    const pick = (ev: PointerEvent): string | null => {
-      const rect = root.getBoundingClientRect();
-      return civilizationAt(projection, scene, [ev.clientX - rect.left, ev.clientY - rect.top])?.id ?? null;
+    const toggle = () => {
+      panel.hidden = !panel.hidden;
+      button.setAttribute('aria-expanded', String(!panel.hidden));
     };
+    button.addEventListener('click', toggle);
+    return { get open() { return !panel.hidden; }, toggle };
+  }
 
-    root.addEventListener('pointerdown', (ev) => {
-      // Badges handle their own clicks; ignore drags that start on one.
-      if ((ev.target as HTMLElement).closest('.civ-badge')) return;
-      panning = true;
-      moved = false;
-      lastX = ev.clientX;
-      lastY = ev.clientY;
-      root.setPointerCapture(ev.pointerId);
-    });
-
-    root.addEventListener('pointermove', (ev) => {
-      if (!panning) return;
-      const dx = ev.clientX - lastX;
-      const dy = ev.clientY - lastY;
-      if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
-      lastX = ev.clientX;
-      lastY = ev.clientY;
-
-      const cam = view.get().camera;
-      moveCamera({ ...cam, x: cam.x + dx, y: cam.y + dy });
-    });
-
-    root.addEventListener('pointerup', (ev) => {
-      panning = false;
-      root.releasePointerCapture?.(ev.pointerId);
-      // A click that did not drag is a selection attempt.
-      if (moved) return;
-      if ((ev.target as HTMLElement).closest('.civ-badge')) return;
-
-      view.set({ selectedId: pick(ev) });
-      requestRender();
-    });
-
-    root.addEventListener('wheel', (ev) => {
-      ev.preventDefault();
-      const cam = view.get().camera;
-      const factor = Math.exp(-ev.deltaY * 0.0016);
-      moveCamera({ ...cam, scale: cam.scale * factor });
-    }, { passive: false });
-
-    root.addEventListener('pointerleave', () => focusCallbacks.onHover(null));
-
-    // Hover feedback over territories (not just badges).
-    root.addEventListener('pointermove', (ev) => {
-      if (panning) return;
-      if ((ev.target as HTMLElement).closest('.civ-badge')) return;
-      const id = pick(ev);
-      if (id !== view.get().hoveredId) {
-        view.set({ hoveredId: id });
-        requestRender();
-      }
-    });
+  /** Id of the civilization at a point on the stage, if any. */
+  function pick(point: [number, number]): string | null {
+    return civilizationAt(projection, scene, point)?.id ?? null;
   }
 
   // ---- Go ----

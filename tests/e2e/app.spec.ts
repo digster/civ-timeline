@@ -65,7 +65,7 @@ test('loads and paints the basemap and territories', async ({ page }) => {
 
 test('starts at the beginning of the timeline', async ({ page }) => {
   expect(await currentYear(page)).toBe(-3500);
-  await expect(page.locator('#year-value')).toHaveText('3,500 BCE');
+  await expect(page.locator('#year-value')).toHaveText('3500 BCE');
   await expect(page.locator('#era-label')).toHaveText('Bronze Age');
 });
 
@@ -249,4 +249,88 @@ test('leaving the map ends the hover', async ({ page }) => {
   await expect(page.locator('#inspector')).toBeVisible();
   await page.mouse.move(1290, 870);
   await expect(page.locator('#inspector')).toBeHidden();
+});
+
+test.describe('keyboard', () => {
+  const isPlaying = (page: Page) => page.locator('#play').getAttribute('aria-label').then((l) => l === 'Pause');
+
+  test('space presses the focused button instead of toggling playback', async ({ page }) => {
+    await seekTo(page, 1200);
+    await page.locator('#credits-toggle').focus();
+    await page.keyboard.press('Space');
+    await expect(page.locator('#credits-panel')).toBeVisible();
+    expect(await isPlaying(page)).toBe(false);
+
+    await page.locator('.legend__item:visible').first().focus();
+    await page.keyboard.press('Space');
+    await expect(page.locator('#inspector')).toBeVisible();
+    expect(await isPlaying(page)).toBe(false);
+  });
+
+  test('space plays and pauses from the timeline and the page', async ({ page }) => {
+    await page.locator('#scrubber').focus();
+    await page.keyboard.press('Space');
+    expect(await isPlaying(page)).toBe(true);
+    await page.keyboard.press('Space');
+    expect(await isPlaying(page)).toBe(false);
+
+    await page.locator('#play').focus();
+    await page.keyboard.press('Space');
+    expect(await isPlaying(page)).toBe(true);
+  });
+
+  test('leaves browser shortcuts alone', async ({ page }) => {
+    await seekTo(page, 1200);
+    for (const modifier of ['Alt', 'Control', 'Meta']) {
+      await page.keyboard.press(`${modifier}+ArrowLeft`);
+      expect(await currentYear(page), modifier).toBe(1200);
+    }
+  });
+
+  test('escape closes the credits before clearing the selection', async ({ page }) => {
+    await seekTo(page, 1200);
+    await page.locator('.legend__item:visible').first().click();
+    await page.mouse.move(720, 4);
+    await page.locator('#credits-toggle').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#credits-panel')).toBeHidden();
+    await expect(page.locator('#credits-toggle')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#inspector')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#inspector')).toBeHidden();
+  });
+});
+
+test('an event mark names its event and jumps to it', async ({ page }) => {
+  const markFor = async (year: number) => {
+    const box = (await page.locator(`.timeline__event[data-year="${year}"]`).first().boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2] as const;
+  };
+  const tooltip = page.locator('.timeline__tooltip');
+
+  await page.mouse.move(...await markFor(-2600));
+  await expect(tooltip).toContainText('Mohenjo-daro');
+  await page.mouse.down();
+  await page.mouse.up();
+  expect(await currentYear(page)).toBe(-2600);
+  await expect(page.locator('#event-banner')).toContainText('Mohenjo-daro');
+
+  // Two events share 1492; both are named.
+  await page.mouse.move(...await markFor(1492));
+  await expect(tooltip).toContainText('Granada');
+  await expect(tooltip).toContainText('Columbus');
+
+  await page.mouse.move(720, 300);
+  await expect(tooltip).toBeHidden();
+});
+
+test('the wheel zooms towards the pointer', async ({ page }) => {
+  await seekTo(page, 1200);
+  const badge = page.locator('.civ-badge', { hasText: 'Japan' });
+  const before = (await badge.boundingBox())!;
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -300);
+  await page.waitForTimeout(300);
+  const after = (await badge.boundingBox())!;
+  expect(Math.abs(after.x + after.width / 2 - (before.x + before.width / 2))).toBeLessThan(12);
 });
