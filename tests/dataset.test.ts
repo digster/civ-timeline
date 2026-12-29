@@ -190,4 +190,12 @@ describe('dataset integrity', () => {
     expect(share).toBeGreaterThan(least);
     expect(share).toBeLessThan(most);
   });
+
+  /** Commons credits arrive as HTML; the page would show leftovers literally. */
+  it('credits images in plain text', () => {
+    for (const c of bakeDataset().civilizations) {
+      const { credit } = c.media;
+      if (credit) expect(`${credit.artist} ${credit.licenseName}`, c.id).not.toMatch(/&\w+;|<\w/);
+    }
+  });
 });

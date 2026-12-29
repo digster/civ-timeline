@@ -62,11 +62,42 @@ const SUBJECT_REJECT: Record<string, string> = {
   cahokia: 'returned a modern survey map, not an artifact or site photo',
   lapita: 'returned a distribution map captioned in Persian',
   polynesia: 'returned a modern US Navy photograph of a canoe-building event',
+  'dai-viet': 'returned a Dong Son drum, made about a thousand years before Dai Viet; no better candidate found',
+};
+
+/**
+ * Chosen by hand where the search kept offering something that looks right and
+ * is not. These win over the proposal, so a re-run cannot undo them.
+ */
+const HAND_PICKED: Record<string, Candidate> = {
+  // Search returned an English earthenware jug of 1851 decorated in the Assyrian taste.
+  assyria: {
+    title: "File:Lamassu - Palace of Sargon II, Khorsabad - Oriental Institute Museum, University of Chicago - DSC07525.JPG",
+    license: "cc0",
+    licenseName: "CC0",
+    artist: "Daderot",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Lamassu_-_Palace_of_Sargon_II,_Khorsabad_-_Oriental_Institute_Museum,_University_of_Chicago_-_DSC07525.JPG",
+    thumbUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Lamassu_-_Palace_of_Sargon_II%2C_Khorsabad_-_Oriental_Institute_Museum%2C_University_of_Chicago_-_DSC07525.JPG/960px-Lamassu_-_Palace_of_Sargon_II%2C_Khorsabad_-_Oriental_Institute_Museum%2C_University_of_Chicago_-_DSC07525.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    width: 5472,
+    height: 3648,
+  },
+  // Search returned the grave goods of Philip II of Macedon, from Vergina in Greece.
+  scythians: {
+    title: "File:Pektoral111.JPG",
+    license: "pd",
+    licenseName: "Public domain",
+    artist: "Terminator",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Pektoral111.JPG",
+    thumbUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Pektoral111.JPG/960px-Pektoral111.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    width: 1233,
+    height: 1176,
+  },
 };
 
 interface Candidate {
   title: string; license: string; licenseName: string;
   artist: string; sourceUrl: string;
+  thumbUrl: string; width: number; height: number;
 }
 
 async function main() {
@@ -75,7 +106,8 @@ async function main() {
   const pinned: Array<Candidate & { civId: string }> = [];
   const skipped: string[] = [];
 
-  for (const [civId, candidate] of Object.entries(proposal)) {
+  for (const [civId, proposed] of Object.entries(proposal)) {
+    const candidate = HAND_PICKED[civId] ?? proposed;
     if (!candidate) {
       skipped.push(`${civId}: no public-domain candidate found`);
       continue;

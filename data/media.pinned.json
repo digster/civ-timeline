@@ -34,14 +34,14 @@
   },
   {
     "civId": "assyria",
-    "title": "File:Nineveh Jug, ca. 1851 (CH 18641713).jpg",
-    "license": "pd",
-    "licenseName": "Public domain",
-    "artist": "Ridgway &amp; Abington",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nineveh_Jug,_ca._1851_(CH_18641713).jpg",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Nineveh_Jug%2C_ca._1851_%28CH_18641713%29.jpg/960px-Nineveh_Jug%2C_ca._1851_%28CH_18641713%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "width": 3248,
-    "height": 4096
+    "title": "File:Lamassu - Palace of Sargon II, Khorsabad - Oriental Institute Museum, University of Chicago - DSC07525.JPG",
+    "license": "cc0",
+    "licenseName": "CC0",
+    "artist": "Daderot",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lamassu_-_Palace_of_Sargon_II,_Khorsabad_-_Oriental_Institute_Museum,_University_of_Chicago_-_DSC07525.JPG",
+    "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Lamassu_-_Palace_of_Sargon_II%2C_Khorsabad_-_Oriental_Institute_Museum%2C_University_of_Chicago_-_DSC07525.JPG/960px-Lamassu_-_Palace_of_Sargon_II%2C_Khorsabad_-_Oriental_Institute_Museum%2C_University_of_Chicago_-_DSC07525.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 5472,
+    "height": 3648
   },
   {
     "civId": "urartu",
@@ -518,14 +518,14 @@
   },
   {
     "civId": "scythians",
-    "title": "File:The gold quiver, shin-guards and neck armor of female in unlooted 4th Century BCE tomb of Philip II Vergina, Greece.png",
+    "title": "File:Pektoral111.JPG",
     "license": "pd",
     "licenseName": "Public domain",
-    "artist": "David Grant",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_gold_quiver,_shin-guards_and_neck_armor_of_female_in_unlooted_4th_Century_BCE_tomb_of_Philip_II_Vergina,_Greece.png",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/The_gold_quiver%2C_shin-guards_and_neck_armor_of_female_in_unlooted_4th_Century_BCE_tomb_of_Philip_II_Vergina%2C_Greece.png/960px-The_gold_quiver%2C_shin-guards_and_neck_armor_of_female_in_unlooted_4th_Century_BCE_tomb_of_Philip_II_Vergina%2C_Greece.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "width": 2382,
-    "height": 1995
+    "artist": "Terminator",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pektoral111.JPG",
+    "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Pektoral111.JPG/960px-Pektoral111.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "width": 1233,
+    "height": 1176
   },
   {
     "civId": "xiongnu",
@@ -581,17 +581,6 @@
     "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Angkor_Wat_bas-reliefs_elbowstrike_pradalserey_kunkhmer.jpg/960px-Angkor_Wat_bas-reliefs_elbowstrike_pradalserey_kunkhmer.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "width": 2825,
     "height": 1997
-  },
-  {
-    "civId": "dai-viet",
-    "title": "File:Dong Son Bronze Drum 01.jpg",
-    "license": "cc0",
-    "licenseName": "CC0",
-    "artist": "Gary Todd",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dong_Son_Bronze_Drum_01.jpg",
-    "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Dong_Son_Bronze_Drum_01.jpg/960px-Dong_Son_Bronze_Drum_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "width": 5184,
-    "height": 3456
   },
   {
     "civId": "ayutthaya",

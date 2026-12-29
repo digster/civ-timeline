@@ -55,8 +55,20 @@ async function fetchWithBackoff(url: URL, attempts = 5): Promise<Response> {
   throw new Error(`Commons search failed after ${attempts} attempts (rate limited)`);
 }
 
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ' };
+
+/**
+ * Commons returns credits as HTML. Entities are decoded as well as tags removed,
+ * because the page escapes text itself: a stored "&amp;" would be shown as such.
+ */
 function stripHtml(s: string): string {
-  return s.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return s
+    .replace(/<[^>]*>/g, '')
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&(\w+);/g, (whole, name: string) => ENTITIES[name] ?? whole)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
 }
 
 export async function search(query: string, limit = 12): Promise<Candidate[]> {
