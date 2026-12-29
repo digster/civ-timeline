@@ -73,11 +73,26 @@ export class EventIndex {
   get all(): readonly CivEvent[] { return this.sorted; }
 }
 
+/** Per-civilization visual changes contributed by the active events. */
 export interface CivOverride {
+  /** Colour to blend the base fill toward (a conquest bleeding in). */
   colorMix?: { color: string; t: number };
+  /** Extra opacity multiplier (a collapse fading out). */
   alphaScale?: number;
+  /** How hard the frontier trembles, 0-1 (a war). */
   shake?: number;
+  /** Strength of a diagonal hatch over the fill, 0-1 (a conversion). */
   hatch?: number;
+}
+
+/**
+ * Screen offset of a trembling frontier. Driven by the year, so it moves with
+ * playback and rests when paused. Two unrelated frequencies keep it from looking
+ * like a circle, both slow enough to read as motion rather than flicker.
+ */
+export function tremble(year: number, amount: number): [number, number] {
+  if (amount === 0) return [0, 0];
+  return [Math.sin(year * 1.3) * 1.6 * amount, Math.cos(year * 0.9) * 1.6 * amount];
 }
 
 /**
@@ -114,10 +129,10 @@ export function buildOverrides(
         break;
       }
       case 'war': {
-        // Both sides' frontiers tremble; `shake` doubles as a phase seed.
+        // Both sides' frontiers tremble, as hard as the fiercest war they are in.
         for (const id of event.actors) {
           const o = get(id);
-          o.shake = (o.shake ?? 0) + intensity * (event.year + 1);
+          o.shake = Math.max(o.shake ?? 0, intensity);
         }
         break;
       }

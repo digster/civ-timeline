@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EventIndex, buildOverrides, envelope } from '../src/core/eventState';
+import { EventIndex, buildOverrides, envelope, tremble } from '../src/core/eventState';
 import { eraAt } from '../src/core/timescale';
 import { prepare, validateDataset } from '../src/data/loader';
 import { anchorAt, shapesAt } from '../src/geo/territory';
@@ -58,6 +58,32 @@ describe('buildOverrides', () => {
     const scale = (y: number) => buildOverrides(at(e, y), () => c, y).get('test')?.alphaScale ?? 1;
     expect(scale(-850)).toBeLessThan(0.6);
     expect(scale(-801)).toBeGreaterThan(0.95);
+  });
+});
+
+/**
+ * REGRESSION: the war tremor was seeded from the event's year, so it jumped at
+ * random while fading in and then froze solid for the main part of the war.
+ */
+describe('tremble', () => {
+  /** Years that pass per 60fps frame at normal speed. */
+  const FRAME = 25 / 60;
+
+  it('moves smoothly from frame to frame, and keeps moving throughout', () => {
+    for (let y = 1812; y < 1840; y += FRAME) {
+      const [ax, ay] = tremble(y, 1);
+      const [bx, by] = tremble(y + FRAME, 1);
+      const step = Math.hypot(bx - ax, by - ay);
+      expect(step).toBeLessThan(1.5);
+      expect(step).toBeGreaterThan(0.01);
+    }
+  });
+
+  it('scales with how intense the war is', () => {
+    expect(tremble(1812.3, 0)).toEqual([0, 0]);
+    const e = event({ type: 'war', actors: ['test', 'b'], year: -900 });
+    const shake = buildOverrides(new EventIndex([e]).activeAt(-850), () => undefined, -850).get('test')?.shake;
+    expect(shake).toBe(1);
   });
 });
 

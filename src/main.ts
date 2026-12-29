@@ -158,7 +158,7 @@ async function main() {
     const overrides = buildOverrides(activeEvents, (id) => byId.get(id), year);
     const focusId = focusOf(state);
 
-    drawTerritories(stage.layers.territory, projection, scene, overrides, focusId);
+    drawTerritories(stage.layers.territory, projection, scene, year, overrides, focusId);
 
     drawEvents(
       stage.layers.events, projection, activeEvents,

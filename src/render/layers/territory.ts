@@ -8,6 +8,7 @@
  * Every draw here goes through an explicit `Path2D` rather than the canvas
  * context's implicit current path — see geo/path2d.ts for why that matters.
  */
+import { tremble, type CivOverride } from '../../core/eventState';
 import type { Ring } from '../../data/schema';
 import type { MapProjection } from '../../geo/projection';
 import type { SceneItem } from '../../geo/scene';
@@ -28,25 +29,12 @@ export const DEFAULT_TERRITORY_STYLE: TerritoryStyle = {
   lineWidth: 1.4,
 };
 
-/** Per-civilization visual overrides contributed by active events. */
-export interface TerritoryOverride {
-  /** Colour to blend the base fill toward (a conquest bleeding in). */
-  colorMix?: { color: string; t: number };
-  /** Extra opacity multiplier (a collapse fading out). */
-  alphaScale?: number;
-  /** Screen-space jitter phase (a war shaking the frontier). */
-  shake?: number;
-  /** Draw the fill as diagonal hatching (a religious/cultural conversion). */
-  hatch?: number;
-}
-
-export type OverrideMap = Map<string, TerritoryOverride>;
-
 export function drawTerritories(
   ctx: CanvasRenderingContext2D,
   projection: MapProjection,
   scene: readonly SceneItem[],
-  overrides: OverrideMap,
+  year: number,
+  overrides: ReadonlyMap<string, CivOverride>,
   focusId: string | null,
   style: TerritoryStyle = DEFAULT_TERRITORY_STYLE,
 ): void {
@@ -65,7 +53,7 @@ export function drawTerritories(
       if (alpha <= 0.004) continue;
 
       ctx.save();
-      applyShapeTransform(ctx, projection, shape.rings, shape.scale, override?.shake ?? 0);
+      applyShapeTransform(ctx, projection, shape.rings, shape.scale, tremble(year, override?.shake ?? 0));
 
       const path = projection.toPath2D(toGeometry(shape.rings));
 
@@ -104,21 +92,17 @@ function applyShapeTransform(
   projection: MapProjection,
   rings: Ring[],
   scale: number,
-  shake: number,
+  [dx, dy]: [number, number],
 ): void {
-  const needsScale = Math.abs(scale - 1) > 1e-4;
-  if (!needsScale && shake === 0) return;
-
-  const c = projection.project(centroid(rings));
-  if (!c) return;
-
-  ctx.translate(c[0], c[1]);
-  if (needsScale) ctx.scale(scale, scale);
-  if (shake !== 0) {
-    // Deterministic per-frame offset; random() would strobe distractingly.
-    ctx.translate(Math.sin(shake * 12) * 1.6, Math.cos(shake * 17) * 1.6);
+  if (Math.abs(scale - 1) > 1e-4) {
+    const c = projection.project(centroid(rings));
+    if (c) {
+      ctx.translate(c[0], c[1]);
+      ctx.scale(scale, scale);
+      ctx.translate(-c[0], -c[1]);
+    }
   }
-  ctx.translate(-c[0], -c[1]);
+  ctx.translate(dx, dy);
 }
 
 /**
