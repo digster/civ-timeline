@@ -65,4 +65,18 @@ export const EMBLEM_MAP: Record<string, MotifName> = {
   // Oceania
   'aboriginal-australia': 'boomerang', lapita: 'canoe', polynesia: 'canoe',
   'rapa-nui': 'moai', maori: 'spiral',
+
+  // Modern states
+  'united-states': 'torch', canada: 'mapleLeaf', mexico: 'cactus', brazil: 'jaguar',
+  argentina: 'sun', colombia: 'condor',
+  germany: 'gear', italy: 'arch', 'austria-hungary': 'eagle',
+  turkey: 'crescent', iran: 'lion', 'saudi-arabia': 'palm', libya: 'column',
+  algeria: 'crescent', egypt: 'eagle', sudan: 'pyramid',
+  india: 'wheel', pakistan: 'crescent', bangladesh: 'lotus',
+  indonesia: 'terrace', vietnam: 'lotus', thailand: 'elephant',
+  philippines: 'sun', myanmar: 'stupa',
+  china: 'star', 'south-korea': 'taegeuk', 'north-korea': 'mountain',
+  mongolia: 'yurt', kazakhstan: 'horse',
+  nigeria: 'horse', 'south-africa': 'gem', kenya: 'shield', tanzania: 'mountain',
+  uganda: 'drum', 'dr-congo': 'tree', australia: 'southernCross',
 };

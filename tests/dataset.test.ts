@@ -11,6 +11,8 @@ import { shapesAt, toGeometry } from '../src/geo/territory';
 import { civColor } from '../src/render/palette';
 import { EMBLEM_MAP } from '../data/emblem-map';
 import type { CivSource } from '../data/types';
+import { MODERN_RULE } from '../data/civilizations/modern-states';
+import type { Keyframe } from '../src/data/schema';
 import { MOTIFS } from '../scripts/motifs';
 import { bakeDataset, TIMELINE } from '../scripts/bake';
 import { VERTICES } from '../data/geometry';
@@ -30,6 +32,30 @@ describe('dataset integrity', () => {
   it('has unique civilization ids', () => {
     const ids = allCivilizations.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  /** Included by rule rather than by taste; see data/civilizations/modern-states.ts. */
+  it('shows every country that meets the rule for modern states, up to today', () => {
+    const byId = new Map(allCivilizations.map((c) => [c.id, c]));
+    for (const id of [...MODERN_RULE.population, ...MODERN_RULE.land]) {
+      expect(byId.get(id)?.end, id).toBe(TIMELINE.end);
+    }
+  });
+
+  /** REGRESSION: after 1900 the map dwindled from ten civilizations to three. */
+  it.each([1850, 1900, 1925, 1950, 1975, 2025])('keeps the map populated in %i', (year) => {
+    const alive = allCivilizations.filter((c) => year >= c.start && year <= c.end);
+    expect(alive.length).toBeGreaterThan(20);
+  });
+
+  it('hands a colony over without redrawing its border', () => {
+    const last = (kfs: Keyframe[]) => kfs[kfs.length - 1].rings;
+    const byId = new Map(allCivilizations.map((c) => [c.id, c]));
+    const held = (owner: string, name: string) =>
+      last(byId.get(owner)!.holdings!.find((h) => h.name === name)!.territory);
+    expect(held('france-empire', 'Algeria')).toEqual(byId.get('algeria')!.territory[0].rings);
+    expect(held('britain-empire', 'Nigeria')).toEqual(byId.get('nigeria')!.territory[0].rings);
+    expect(held('dutch-republic', 'Java')).toEqual(byId.get('indonesia')!.territory[0].rings);
   });
 
   it('has unique event ids', () => {

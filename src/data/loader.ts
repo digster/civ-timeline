@@ -23,7 +23,7 @@ type Span = readonly [from: number, to: number];
 /**
  * Fast lookup of which civilizations cover a given year.
  *
- * Naively filtering all 110 civilizations every frame is not expensive, but the
+ * Naively filtering every civilization every frame is not expensive, but the
  * result is also needed for hit-testing and the legend, so we bucket by century
  * once at load. Lookup then touches only the handful of civilizations that can
  * possibly be on screen.
@@ -105,8 +105,8 @@ function isObject(v: unknown): v is Record<string, unknown> {
  * The semantic checks (chronology, resolvable references, coordinate ranges)
  * matter more than the structural ones: an unresolvable actor id or an event
  * outside its civilization's lifespan is an authoring mistake that renders as
- * a silently missing animation, which is very hard to spot by eye across ~80
- * civilizations.
+ * a silently missing animation, which is very hard to spot by eye across well
+ * over a hundred civilizations.
  */
 export function validateDataset(raw: unknown): Dataset {
   if (!isObject(raw)) fail('dataset', 'expected an object');
@@ -144,7 +144,7 @@ function validateCiv(
   raw: unknown, path: string, seen: Set<string>, tlStart: number, tlEnd: number,
 ): Civilization {
   if (!isObject(raw)) fail(path, 'expected an object');
-  const { id, name, region, start, end, color, media, summary, territory, holdings } = raw;
+  const { id, name, region, start, end, color, media, summary, territory, seat, holdings } = raw;
 
   if (typeof id !== 'string' || id.length === 0) fail(path, 'id must be a non-empty string');
   if (seen.has(id)) fail(path, `duplicate civilization id "${id}"`);
@@ -171,6 +171,7 @@ function validateCiv(
   }
 
   validateTerritory(territory, `${path}.territory`);
+  if (seat !== undefined) validatePoint(seat, `${path}.seat`);
 
   if (holdings !== undefined) {
     if (!Array.isArray(holdings)) fail(`${path}.holdings`, 'expected an array');
@@ -192,6 +193,13 @@ function validateCiv(
   return raw as unknown as Civilization;
 }
 
+function validatePoint(pt: unknown, path: string): void {
+  if (!Array.isArray(pt) || pt.length !== 2) fail(path, 'expected [lon, lat]');
+  const [lon, lat] = pt as [unknown, unknown];
+  if (typeof lon !== 'number' || lon < -180 || lon > 180) fail(path, `longitude out of range: ${String(lon)}`);
+  if (typeof lat !== 'number' || lat < -90 || lat > 90) fail(path, `latitude out of range: ${String(lat)}`);
+}
+
 /** Keyframes in order, made of rings in range. */
 function validateTerritory(territory: unknown, path: string): void {
   if (!Array.isArray(territory) || territory.length === 0) {
@@ -211,16 +219,7 @@ function validateTerritory(territory: unknown, path: string): void {
       if (!Array.isArray(ring) || ring.length < 3) {
         fail(`${kp}.rings[${r}]`, 'a ring needs at least 3 points');
       }
-      ring.forEach((pt: unknown, j: number) => {
-        if (!Array.isArray(pt) || pt.length !== 2) fail(`${kp}.rings[${r}][${j}]`, 'expected [lon, lat]');
-        const [lon, lat] = pt as [unknown, unknown];
-        if (typeof lon !== 'number' || lon < -180 || lon > 180) {
-          fail(`${kp}.rings[${r}][${j}]`, `longitude out of range: ${String(lon)}`);
-        }
-        if (typeof lat !== 'number' || lat < -90 || lat > 90) {
-          fail(`${kp}.rings[${r}][${j}]`, `latitude out of range: ${String(lat)}`);
-        }
-      });
+      ring.forEach((pt: unknown, j: number) => validatePoint(pt, `${kp}.rings[${r}][${j}]`));
     });
   });
 }

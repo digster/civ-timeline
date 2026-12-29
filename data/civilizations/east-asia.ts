@@ -1,6 +1,7 @@
 /** China, Korea and Japan. */
 import type { CivSource } from '../types';
 import { blob, growing, holding, kf } from '../geometry';
+import { LANDS } from '../lands';
 
 export const eastAsia: CivSource[] = [
   {
@@ -110,9 +111,16 @@ export const eastAsia: CivSource[] = [
       kf(2025, blob(137.8, 38.0, 3.2, 9.4, { seed: 591, rotate: -42 })),
     ],
     holdings: [
-      holding('Taiwan', 1895, 1945, [1895, 121.0, 23.7, 0.9, 1.7]),
-      holding('Korea', 1910, 1945, [1910, 127.7, 38.0, 2.4, 3.8]),
-      holding('Manchuria', 1932, 1945, [1932, 125.0, 45.5, 5.0, 4.8]),
+      holding('Taiwan', 1895, 1945, [1895, ...LANDS.taiwan]),
+      holding('Korea', 1910, 1945, [1910, ...LANDS.korea]),
+      holding('Manchuria', 1932, 1945, [1932, ...LANDS.manchuria]),
+      holding('Occupied China', 1937, 1945, [1937, 116.5, 38.5, 3.0, 2.6], [1940, 116.0, 33.5, 4.6, 7.5]),
+      holding('Occupied Indochina', 1940, 1945, [1940, ...LANDS.indochina]),
+      holding('Occupied Burma', 1942, 1945, [1942, ...LANDS.burma]),
+      holding('Occupied Philippines', 1942, 1945, [1942, ...LANDS.philippines]),
+      holding('Occupied Sumatra', 1942, 1945, [1942, ...LANDS.sumatra]),
+      holding('Occupied Java', 1942, 1945, [1942, ...LANDS.java]),
+      holding('Occupied Borneo', 1942, 1945, [1942, ...LANDS.borneo]),
     ],
   },
 ];

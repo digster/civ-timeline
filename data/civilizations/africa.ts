@@ -1,6 +1,7 @@
 /** Africa beyond the Nile: Carthage, the Sahelian empires, and the south and east. */
 import type { CivSource } from '../types';
-import { growing } from '../geometry';
+import { growing, outlines } from '../geometry';
+import { LANDS } from '../lands';
 
 export const africa: CivSource[] = [
   {
@@ -87,14 +88,9 @@ export const africa: CivSource[] = [
     ], { seed: 891 }),
   },
   {
-    id: 'ethiopia', name: 'Ethiopian Empire', region: 'africa', start: 1270, end: 1974,
-    summary: 'The Solomonic dynasty claimed descent from Solomon and Sheba, cut churches from solid rock at Lalibela, and kept Ethiopia independent through the Scramble for Africa.',
-    territory: growing(39.0, 9.0, [
-      { year: 1270, rx: 3.0, ry: 3.0 },
-      { year: 1500, rx: 5.0, ry: 5.0 },
-      { year: 1900, rx: 5.5, ry: 5.5 },
-      { year: 1974, rx: 5.5, ry: 5.5 },
-    ], { seed: 901 }),
+    id: 'ethiopia', name: 'Ethiopia', region: 'africa', start: 1270, end: 2025,
+    summary: 'A Christian highland empire whose Solomonic dynasty claimed descent from Solomon and Sheba. It kept its independence through the Scramble for Africa, lost its last emperor in 1974, and is now Africa’s second most populous country.',
+    territory: outlines([1270, 39.0, 11.0, 3.0, 3.0], [1500, 39.2, 9.8, 4.6, 4.8], [1900, ...LANDS.ethiopia]),
   },
   {
     id: 'zulu', name: 'Zulu Kingdom', region: 'africa', start: 1816, end: 1897,

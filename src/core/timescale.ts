@@ -115,6 +115,11 @@ export class TimeScale {
   }
 }
 
+/** How many years pass in `seconds` of normal playback from `year`, or before it if negative. */
+export function yearsOnScreen(scale: TimeScale, year: number, seconds: number): number {
+  return scale.fromFraction(scale.toFraction(year) + seconds / SECONDS_PER_PASS) - year;
+}
+
 /** The era containing `year`. The last era also owns the final year. */
 export function eraAt(eras: readonly Era[], year: number): Era | undefined {
   return eras.find((e) => year >= e.start && year < e.end)

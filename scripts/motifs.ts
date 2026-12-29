@@ -94,6 +94,35 @@ export const MOTIFS = {
   amphora: `<path d="M26 10h12v6c6 4 10 11 10 19 0 11-7 19-16 19s-16-8-16-19c0-8 4-15 10-19z"/><path d="M18 24c-5 0-8 3-8 7s3 6 6 6M46 24c5 0 8 3 8 7s-3 6-6 6" fill="none" stroke="currentColor" stroke-width="3"/>`,
   /** Anchor / harbour — maritime trade states. */
   anchor: `<circle cx="32" cy="14" r="6" fill="none" stroke="currentColor" stroke-width="4"/><path d="M29 22h6v32h-6z"/><path d="M18 28h28v5H18z"/><path d="M10 38c0 10 10 16 22 16s22-6 22-16h-6c0 7-7 10-16 10s-16-3-16-10z"/>`,
+  // ---------- For the modern states ----------
+  /** Five-pointed star — republics of the twentieth century. */
+  star: `<path d="M32.0 10.0 37.4 25.6 53.9 25.9 40.7 35.8 45.5 51.6 32.0 42.2 18.5 51.6 23.3 35.8 10.1 25.9 26.6 25.6z"/>`,
+  /** Raised torch — the United States. */
+  torch: `<path d="M27 30h10l-3 24h-4z"/><path d="M22 25h20v5H22z"/><path d="M32 6c7 6 9 10 6 17H26c-4-6 1-9 2-12 1 2 2 3 3 3 1-2 2-5 1-8z"/>`,
+  /** Maple leaf — Canada. */
+  mapleLeaf: `<path d="M32 8l5 9 6-3-2 11 6-5 2 4 7-1-3 7 4 3-13 9 1 5-12-2v11h-2V45l-12 2 1-5-13-9 4-3-3-7 7 1 2-4 6 5-2-11 6 3z"/>`,
+  /** Columnar cactus — Mexico. */
+  cactus: `<path d="M27 54V15a5 5 0 0 1 10 0v39z"/><path d="M12 24a4 4 0 0 1 8 0v8h8v8h-9c-5 0-7-3-7-7zM52 18a4 4 0 0 0-8 0v10h-8v8h9c5 0 7-3 7-7z"/><path d="M16 54h32v3H16z"/>`,
+  /** Cogwheel — industrial Germany. */
+  gear: `<rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(0 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(45 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(90 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(135 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(180 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(225 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(270 32 32)"/><rect x="28" y="8" width="8" height="11" rx="1.5" transform="rotate(315 32 32)"/><path d="M32 15a17 17 0 1 1 0 34 17 17 0 0 1 0-34zm0 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z" fill-rule="evenodd"/>`,
+  /** Date palm — Arabia. */
+  palm: `<path d="M30 28h4l3 27H27z"/><path d="M32 28C26 16 15 14 8 21c9-1 14 2 17 7-8-1-14 3-15 11 6-6 13-8 22-9zM32 28c6-12 17-14 24-7-9-1-14 2-17 7 8-1 14 3 15 11-6-6-13-8-22-9z"/><path d="M32 28c-3-8-2-14 2-19 3 6 2 13-1 19z"/>`,
+  /** Snow-capped peaks — highland countries. */
+  mountain: `<path d="M4 50 24 18l9 14 6-8 21 26z"/><path d="M24 18l-7 11 5-2 3 4 3-3 3 1z" fill="rgba(255,255,255,.75)"/>`,
+  /** War shield and spears — Kenya. */
+  shield: `<path d="M12 8l40 48M52 8 12 56" stroke="currentColor" stroke-width="3"/><path d="M32 8c9 6 13 15 13 24s-4 18-13 24c-9-6-13-15-13-24S23 14 32 8z"/><path d="M32 16c4 4 6 10 6 16s-2 12-6 16c-4-4-6-10-6-16s2-12 6-16z" fill="rgba(0,0,0,.4)"/>`,
+  /** Royal drum — the Great Lakes kingdoms. */
+  drum: `<path d="M12 16h40l-9 36H21z"/><path d="M12 16h40v5H12z" fill="rgba(255,255,255,.45)"/><path d="M15 23l8 27M24 23l4 27M40 23l-4 27M49 23l-8 27" stroke="rgba(0,0,0,.4)" stroke-width="2"/>`,
+  /** Broad-crowned tree — the rainforest. */
+  tree: `<path d="M29 34h6l2 20H27z"/><path d="M32 8c7 0 11 4 12 9 6 0 10 4 10 9s-4 10-11 10H21c-7 0-11-5-11-10s4-9 10-9c1-5 5-9 12-9z"/>`,
+  /** Cut diamond — South Africa. */
+  gem: `<path d="M18 14h28l12 13-26 28L6 27z"/><path d="M6 27h52M18 14l6 13 8 28 8-28 6-13M24 27l8-13 8 13" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="2"/>`,
+  /** Round felt tent — Mongolia. */
+  yurt: `<path d="M8 34h48v18H8z"/><path d="M8 32c5-9 14-14 24-14s19 5 24 14z"/><path d="M28 14h8v5h-8z"/><path d="M27 38h10v14H27z" fill="rgba(0,0,0,.45)"/>`,
+  /** The Southern Cross — Australia. */
+  southernCross: `<path d="M32.0 5.0 33.6 9.7 38.7 9.8 34.7 12.9 36.1 17.7 32.0 14.8 27.9 17.7 29.3 12.9 25.3 9.8 30.4 9.7zM32.0 42.0 33.9 47.4 39.6 47.5 35.0 51.0 36.7 56.5 32.0 53.2 27.3 56.5 29.0 51.0 24.4 47.5 30.1 47.4zM15.0 23.0 16.6 27.7 21.7 27.8 17.7 30.9 19.1 35.7 15.0 32.8 10.9 35.7 12.3 30.9 8.3 27.8 13.4 27.7zM48.0 18.0 49.6 22.7 54.7 22.8 50.7 25.9 52.1 30.7 48.0 27.8 43.9 30.7 45.3 25.9 41.3 22.8 46.4 22.7zM40.0 31.0 40.9 33.7 43.8 33.8 41.5 35.5 42.4 38.2 40.0 36.6 37.6 38.2 38.5 35.5 36.2 33.8 39.1 33.7z"/>`,
+  /** Interlocked halves — Korea. */
+  taegeuk: `<path d="M32 10a22 22 0 0 1 0 44 11 11 0 0 1 0-22 11 11 0 0 0 0-22z"/><circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="2.5"/>`,
 } as const;
 
 /** Circular emblem, tinted with the civilization's colour. */

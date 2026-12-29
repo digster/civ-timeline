@@ -7,7 +7,7 @@ export function renderCredits(el: HTMLElement, dataset: Dataset): void {
 
   el.innerHTML = `
     <h2>Atlas of Civilizations</h2>
-    <p>${dataset.civilizations.length} civilizations and ${dataset.events.length} events,
+    <p>${dataset.civilizations.length} civilizations and states and ${dataset.events.length} events,
        from ${Math.abs(dataset.timeline.start)} BCE to ${dataset.timeline.end} CE.</p>
 
     <h3>On accuracy</h3>
@@ -17,6 +17,12 @@ export function renderCredits(el: HTMLElement, dataset: Dataset): void {
        support. Read them as “roughly here, roughly this big”.</p>
     <p>Event animations are stretched over decades so they are visible at playback
        speed. The date shown on each chip is the true historical one.</p>
+
+    <h3>Who is shown today</h3>
+    <p>Today’s map shows every country with at least 50 million people or 1% of the
+       world’s land, by World Bank figures, plus a few that carry on from an older
+       state shown here. Smaller countries are left out for legibility, not importance.
+       Outlines show who governed a place, not who claims it.</p>
 
     <h3>Basemap</h3>
     <p>Coastlines from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a>

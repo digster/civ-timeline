@@ -8,8 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allCivilizations, eras, events } from '../data/index';
 import { quantizeRing } from '../data/geometry';
-import { trackPace } from '../src/core/clock';
-import { SECONDS_PER_PASS, TimeScale } from '../src/core/timescale';
+import { TimeScale, yearsOnScreen } from '../src/core/timescale';
 import { civColor } from '../src/render/palette';
 import { SCHEMA_VERSION, type Civilization, type Dataset, type Keyframe, type Media } from '../src/data/schema';
 
@@ -69,11 +68,6 @@ const quantize = (frames: Keyframe[]): Keyframe[] =>
   frames.map((kf) => ({ year: kf.year, rings: kf.rings.map((r) => quantizeRing(r, 2)) }));
 
 const scale = new TimeScale();
-const pace = trackPace(scale, SECONDS_PER_PASS);
-
-/** How many years go by in `seconds` of normal playback starting at `year`. */
-const yearsOnScreen = (year: number, seconds: number): number =>
-  Math.round(pace(year, seconds) - year);
 
 export function bakeDataset(): Dataset {
   const pinned = loadPinned();
@@ -95,6 +89,7 @@ export function bakeDataset(): Dataset {
       media: resolveMedia(src.id, pinned),
       summary: src.summary,
       territory: quantize(src.territory),
+      ...(src.seat && { seat: src.seat }),
       ...(src.holdings && {
         holdings: src.holdings.map((h) => ({ ...h, territory: quantize(h.territory) })),
       }),
@@ -108,7 +103,7 @@ export function bakeDataset(): Dataset {
     eras,
     civilizations,
     events: events.map(({ seconds, ...event }) => ({
-      ...event, visualDuration: yearsOnScreen(event.year, seconds),
+      ...event, visualDuration: Math.round(yearsOnScreen(scale, event.year, seconds)),
     })),
   };
 }

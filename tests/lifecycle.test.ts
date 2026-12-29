@@ -38,7 +38,15 @@ describe('deriveLifecycle', () => {
 
   it('marks civilizations that reach the edges of the timeline as open-ended', () => {
     const life = deriveLifecycle(makeCiv({ start: TIMELINE.start, end: TIMELINE.end }), [], TIMELINE);
-    expect(life).toMatchObject({ fadesIn: false, ongoing: true, exit: null });
+    expect(life).toMatchObject({ fadeIn: 0, fadeOut: 0, exit: null });
+  });
+
+  /** Else a country founded in 1960 would still be fading in today. */
+  it('fades in the same time on screen, so in fewer years where playback is slower', () => {
+    const ancient = deriveLifecycle(makeCiv({ start: -3000, end: -2000 }), [], TIMELINE);
+    const modern = deriveLifecycle(makeCiv({ start: 1960, end: 2025 }), [], TIMELINE);
+    expect(ancient.fadeIn).toBeGreaterThan(50);
+    expect(modern.fadeIn).toBeLessThan(15);
   });
 });
 

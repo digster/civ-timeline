@@ -30,3 +30,7 @@ docs, and the GitHub Pages workflow.
 ## 2026-12-29 — Implement the analysis findings
 
 - work on everything one after the other.
+
+## 2026-12-29 — Finish the open items
+
+- work on the things in still open. (The thin map after 1900, and similar colours on civilizations that share the map.)

@@ -1,6 +1,7 @@
 /** The caliphates and the great Islamic empires. */
 import type { CivSource } from '../types';
 import { blob, growing, holding, kf } from '../geometry';
+import { LANDS } from '../lands';
 
 export const islamicWorld: CivSource[] = [
   {
@@ -77,7 +78,7 @@ export const islamicWorld: CivSource[] = [
       kf(1550, blob(30.0, 41.0, 9.6, 5.4, { seed: 721 })),
       kf(1683, blob(30.0, 41.2, 9.8, 5.8, { seed: 721 })),
       kf(1850, blob(30.5, 40.2, 9.0, 4.4, { seed: 721 })),
-      kf(1922, blob(33.5, 39.2, 7.4, 3.2, { seed: 721 })),
+      kf(1922, blob(LANDS.turkey[0], LANDS.turkey[1], LANDS.turkey[2], LANDS.turkey[3], { seed: 721 })),
     ],
     holdings: [
       holding('Algiers', 1516, 1830, [1516, 4.0, 35.2, 5.5, 1.8]),

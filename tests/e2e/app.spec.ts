@@ -433,6 +433,36 @@ for (const width of [390, 1440]) {
   });
 }
 
+/**
+ * REGRESSION: a badge with no room shrinks to a dot, and could then end up behind
+ * the neighbour that crowded it. Australia hid Aboriginal Australia this way.
+ */
+for (const year of [1200, 1700, 2020]) {
+  test(`every civilization can be seen and clicked in ${year}`, async ({ page }) => {
+    await seekTo(page, year);
+    await page.waitForTimeout(200);
+    const buried = await page.locator('.civ-badge:visible').evaluateAll((els) => els
+      .filter((el) => {
+        const r = el.querySelector('img')!.getBoundingClientRect();
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        // Panels and the legend may cover the map; other badges may not.
+        const cover = top?.closest('.civ-badge');
+        return cover !== null && cover !== undefined && cover !== el;
+      })
+      .map((el) => el.textContent));
+    expect(buried).toEqual([]);
+  });
+}
+
+test('Aboriginal Australia keeps its place beside the Australian state', async ({ page }) => {
+  await seekTo(page, 2020);
+  for (const name of ['Aboriginal Australia', 'Australia']) {
+    const badge = page.locator('.civ-badge', { has: page.getByText(name, { exact: true }) });
+    await expect(badge).toBeVisible();
+    await expect(badge).not.toHaveClass(/civ-badge--dot/);
+  }
+});
+
 test('play is within the first few tab stops', async ({ page }) => {
   const stops: string[] = [];
   for (let i = 0; i < 4; i++) {

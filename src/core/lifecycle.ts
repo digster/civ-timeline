@@ -17,9 +17,20 @@
  * Everything here is derived once at load; nothing is authored or baked.
  */
 import type { CivEvent, Civilization, Dataset } from '../data/schema';
+import { TimeScale, yearsOnScreen } from './timescale';
 
 /** The most years a fallen civilization may linger on the map past its end. */
 export const AFTERLIFE = 60;
+
+/**
+ * Seconds of playback a civilization takes to appear and to fade away. Not
+ * years: sixty of those are a blink in the Bronze Age and most of a lifetime for
+ * a country founded in 1960.
+ */
+const FADE_IN_SECONDS = 1.5;
+const FADE_OUT_SECONDS = 2;
+
+const scale = new TimeScale();
 
 /** The event that finished a civilization, and the years over which it fades. */
 export interface Exit {
@@ -33,10 +44,10 @@ export interface Lifecycle {
   /** First and last year anything is drawn. */
   visibleFrom: number;
   visibleTo: number;
-  /** False when the civilization is already established as the timeline opens. */
-  fadesIn: boolean;
-  /** True when the civilization still exists at the end of the timeline. */
-  ongoing: boolean;
+  /** Years to appear; 0 if it is already established as the timeline opens. */
+  fadeIn: number;
+  /** Years to fade before its end; 0 if it is still here as the timeline closes. */
+  fadeOut: number;
   exit: Exit | null;
 }
 
@@ -71,11 +82,18 @@ export function deriveLifecycle(
     };
   }
 
+  // Something that lasted only a moment must not still be appearing when it is
+  // already leaving, so neither fade takes more than half its life.
+  const half = (civ.end - civ.start) / 2;
   return {
     visibleFrom: civ.start,
     visibleTo: exit ? exit.to : civ.end,
-    fadesIn: civ.start > timeline.start,
-    ongoing: !exit && civ.end >= timeline.end,
+    fadeIn: civ.start <= timeline.start
+      ? 0
+      : Math.min(half, yearsOnScreen(scale, civ.start, FADE_IN_SECONDS)),
+    fadeOut: civ.end >= timeline.end
+      ? 0
+      : Math.min(half, -yearsOnScreen(scale, civ.end, -FADE_OUT_SECONDS)),
     exit,
   };
 }

@@ -159,6 +159,11 @@ export interface Civilization {
   summary: string;
   /** The heartland. Sorted ascending by year, with at least one entry. */
   territory: Keyframe[];
+  /**
+   * Where the badge sits, if the middle of the heartland belongs to someone else.
+   * Event arrows start and end here too.
+   */
+  seat?: LonLat;
   /** Lands elsewhere, if it had any. */
   holdings?: Holding[];
   /**

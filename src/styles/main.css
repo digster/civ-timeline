@@ -115,7 +115,9 @@ html, body {
   text-overflow: ellipsis;
 }
 
-.civ-badge--focused { z-index: 1; }
+/* A dot shares its spot with whatever crowded it out, so it has to lie on top. */
+.civ-badge--dot { z-index: 1; }
+.civ-badge--focused { z-index: 2; }
 .civ-badge--small .civ-badge__img { width: 24px; height: 24px; }
 
 /* No room for a picture: a dot in the civilization's colour. The image element

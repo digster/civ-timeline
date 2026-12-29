@@ -32,9 +32,6 @@ export interface RenderShape {
   scale: number;
 }
 
-/** Years over which a civilization fades in at birth and out at death. */
-export const BIRTH_FADE = 60;
-export const DEATH_FADE = 80;
 /** Minimum opacity for a civilization that exists but has only just appeared. */
 export const BIRTH_FLOOR = 0.18;
 
@@ -158,23 +155,15 @@ export function exitProgress(exit: Exit, year: number): number {
  * Returns 0 whenever nothing should be drawn.
  */
 export function lifecycleAlpha(civ: MappedCivilization, year: number): number {
-  const { visibleFrom, visibleTo, fadesIn, ongoing, exit } = civ.lifecycle;
+  const { visibleFrom, visibleTo, fadeIn, fadeOut, exit } = civ.lifecycle;
   if (year < visibleFrom || year > visibleTo) return 0;
 
-  // Guard against fade windows longer than the civilization itself (short-lived
-  // polities like the Rashidun Caliphate), which would otherwise never reach
-  // full opacity or would fade in and out simultaneously.
-  const span = civ.end - civ.start;
-  const birth = Math.min(BIRTH_FADE, span / 2);
-  const death = Math.min(DEATH_FADE, span / 2);
-
   // The rising edge has a visible floor: a civilization that exists should
-  // never be completely invisible, or the map is blank at the timeline start
-  // (and at every civilization's founding frame). The falling edge has NO
-  // floor, so a civilization still fades out completely at its end.
-  const rising = !fadesIn || birth <= 0
+  // never be completely invisible, or every founding frame draws nothing. The
+  // falling edge has NO floor, so it still fades out completely at its end.
+  const rising = fadeIn === 0
     ? 1
-    : Math.max(BIRTH_FLOOR, smoothstep((year - civ.start) / birth));
+    : Math.max(BIRTH_FLOOR, smoothstep((year - civ.start) / fadeIn));
 
   let falling = 1;
   if (exit) {
@@ -184,8 +173,8 @@ export function lifecycleAlpha(civ: MappedCivilization, year: number): number {
     falling = exit.cause === 'conquest'
       ? 1 - smoothstep((p - CONQUEST_HOLD) / (1 - CONQUEST_HOLD))
       : 1 - smoothstep(p);
-  } else if (!ongoing && death > 0) {
-    falling = smoothstep((civ.end - year) / death);
+  } else if (fadeOut > 0) {
+    falling = smoothstep((civ.end - year) / fadeOut);
   }
   return Math.min(rising, falling);
 }
@@ -247,11 +236,12 @@ function interpolate(frames: Keyframe[], year: number, alpha: number): RenderSha
 
 /**
  * Representative map position for a civilization (for emblems, labels and event
- * marks): the middle of its heartland, wherever else it holds land. Always answers: outside its lifespan this is the last known position,
+ * marks): its seat if it has one, or else the middle of its heartland. Always answers: outside its lifespan this is the last known position,
  * because an event outlives the civilization it destroys and still needs
  * somewhere to be drawn.
  */
 export function anchorAt(civ: Civilization, year: number): LonLat {
+  if (civ.seat) return civ.seat;
   const shapes = interpolate(civ.territory, year, 1);
   // Use the most opaque shape so the emblem tracks the dominant form mid-dissolve.
   let best = shapes[0];

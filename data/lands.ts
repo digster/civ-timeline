@@ -1,0 +1,58 @@
+/**
+ * Outlines used by more than one state.
+ *
+ * When Algeria passes from France to the Algerians, the land does not change
+ * shape. Naming it here lets the holding and the country that follows draw the
+ * very same outline, so independence shows as a change of colour alone.
+ *
+ * Each is `[lon, lat, rx, ry, rotate?]`, with radii in units of ~111 km as in
+ * `blob()`. They are meant to be cut off by the coastline.
+ */
+export type Land = readonly [lon: number, lat: number, rx: number, ry: number, rotate?: number];
+
+const land = (...l: Land): Land => l;
+
+export const LANDS = {
+  // Africa
+  algeria: land(2.8, 28.3, 8.2, 7.6),
+  libya: land(17.2, 27.0, 7.2, 6.3),
+  egypt: land(29.8, 26.8, 4.6, 4.9),
+  sudan: land(30.0, 13.2, 7.4, 8.6),
+  ethiopia: land(39.4, 8.9, 5.4, 5.2),
+  kenya: land(37.9, 0.4, 3.8, 4.0),
+  uganda: land(32.4, 1.4, 2.3, 2.6),
+  tanzania: land(34.9, -6.3, 5.0, 4.9),
+  nigeria: land(8.2, 9.4, 5.5, 4.5),
+  congo: land(23.5, -3.2, 7.9, 7.7),
+  southAfrica: land(24.6, -29.3, 6.8, 5.0),
+  southWestAfrica: land(17.5, -22.3, 4.0, 5.2),
+
+  // Americas
+  alaska: land(-153.0, 63.5, 7.0, 5.0),
+  canada: land(-97.0, 60.5, 19.5, 11.5),
+  thirteenColonies: land(-77.5, 38.0, 3.2, 7.5, -38),
+  newSpain: land(-106.0, 28.5, 9.5, 13.0, 25),
+  brazil: land(-51.5, -11.5, 14.8, 14.2),
+
+  // Asia
+  turkey: land(35.2, 39.0, 7.2, 2.8),
+  india: land(79.2, 21.8, 8.6, 11.0),
+  pakistan: land(69.3, 30.2, 6.9, 3.3, 45),
+  bangladesh: land(90.2, 23.9, 1.7, 2.3),
+  burma: land(96.2, 20.5, 3.0, 7.0),
+  indochina: land(105.0, 16.0, 3.4, 6.2),
+  vietnam: land(106.6, 16.0, 2.0, 7.8, 6),
+  philippines: land(122.5, 12.5, 3.2, 6.2),
+  sumatra: land(101.3, -0.6, 8.0, 1.9, -47),
+  java: land(110.2, -7.3, 4.8, 1.2, -7),
+  borneo: land(114.0, -1.5, 4.2, 3.6),
+  celebes: land(120.9, -2.2, 2.4, 3.8),
+  moluccas: land(128.5, -3.2, 2.0, 2.8),
+  newGuinea: land(136.8, -4.2, 4.3, 3.6),
+  korea: land(127.7, 38.0, 2.4, 3.8),
+  manchuria: land(126.0, 46.5, 4.8, 5.2),
+  taiwan: land(121.0, 23.7, 0.9, 1.7),
+
+  // Oceania
+  australia: land(134.0, -26.5, 19.0, 15.0),
+};

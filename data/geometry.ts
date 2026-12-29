@@ -111,24 +111,29 @@ export function growing(
     kf(s.year, blob(lon, lat, s.rx, s.ry, { ...opts, rotate: s.rotate ?? opts.rotate })));
 }
 
-/** One outline of a holding: `[year, lon, lat, rx, ry, rotate?]`. */
-type HoldingStep = [year: number, lon: number, lat: number, rx: number, ry: number, rotate?: number];
+/** One outline at one date: `[year, lon, lat, rx, ry, rotate?]`. */
+type Step = readonly [year: number, lon: number, lat: number, rx: number, ry: number, rotate?: number];
 
 /**
- * A colony or distant province. Give the years it was held, then its outline at
- * one or more dates; the centre may move, as British India did from Bengal.
+ * Keyframes from a list of dated outlines. The centre may move as well as the
+ * size, as British India did from Bengal.
  *
  * Remember that radii are distances, not degrees of longitude: one unit is about
- * 111 km in either direction, wherever on the globe the holding is. The coast is
- * cut out later, so outlines may spill into the sea but should avoid spilling
- * onto a neighbour's shore.
+ * 111 km in either direction, wherever on the globe it is. The coast is cut out
+ * later, so outlines may spill into the sea but should avoid spilling onto a
+ * neighbour's shore.
  */
-export function holding(name: string, start: number, end: number, ...steps: HoldingStep[]): Holding {
-  // The same seed throughout keeps the outline recognisable as it grows.
-  const seed = [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
-  return {
-    name, start, end,
-    territory: steps.map(([year, lon, lat, rx, ry, rotate = 0]) =>
-      kf(year, blob(lon, lat, rx, ry, { rotate, seed, irregularity: 0.18 }))),
-  };
+export function outlines(...steps: Step[]): Keyframe[] {
+  // The ragged edge is seeded by where the outline ends up. That keeps it
+  // recognisable as it grows, and gives a colony and the country that succeeds
+  // it on the same land exactly the same border.
+  const [, lon, lat] = steps[steps.length - 1];
+  const seed = Math.round(Math.abs(lon) * 10) + Math.round(Math.abs(lat) * 7);
+  return steps.map(([year, x, y, rx, ry, rotate = 0]) =>
+    kf(year, blob(x, y, rx, ry, { rotate, seed, irregularity: 0.18 })));
+}
+
+/** A colony or distant province: the years it was held, then its outlines. */
+export function holding(name: string, start: number, end: number, ...steps: Step[]): Holding {
+  return { name, start, end, territory: outlines(...steps) };
 }
