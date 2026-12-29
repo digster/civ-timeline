@@ -171,6 +171,8 @@ export interface Civilization {
    * Everyone else's land is clipped to the coastline.
    */
   maritime?: boolean;
+  /** True if the "Major only" filter keeps it. Decided in data/major.ts. */
+  major?: boolean;
 }
 
 /** An age band drawn behind the timeline track. */

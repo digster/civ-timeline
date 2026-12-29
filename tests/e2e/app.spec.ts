@@ -556,9 +556,11 @@ test('the list says when there is more below', async ({ page }) => {
   await seekTo(page, 2020);
   const list = page.locator('#legend');
   await expect(list).toHaveClass(/legend--more/);
-  // The heading of the region in view stays put at the top.
+  // The filter stays put at the top, with the heading of the region in view under it.
   await list.evaluate((el) => { el.scrollTop = 220; });
-  const top = (await list.boundingBox())!.y;
+  const filter = (await page.locator('.legend__filter').boundingBox())!;
+  expect(Math.abs(filter.y - (await list.boundingBox())!.y)).toBeLessThan(2);
+  const top = filter.y + filter.height;
   const heading = page.locator('.legend__region[aria-label="Europe"] .legend__heading');
   expect(Math.abs((await heading.boundingBox())!.y - top)).toBeLessThan(2);
   await list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
@@ -589,6 +591,105 @@ test('the list goes by the latest news of what is in view', async ({ page }) => 
   await expect(page.locator('#loading')).toHaveClass(/loading--hidden/);
   await seekTo(page, 2020);
   await expect(page.locator('#legend')).toHaveClass(/legend--more/);
+});
+
+test.describe('the filter for major civilizations', () => {
+  const names = (page: Page, selector: string) =>
+    page.locator(selector).evaluateAll((els) => els.map((el) => el.textContent ?? ''));
+
+  /** Names of the major civilizations, straight from the data. */
+  const majors = (page: Page) => page.evaluate(async () => {
+    const data = await (await fetch('data/civilizations.json')).json();
+    return data.civilizations.filter((c: { major?: boolean }) => c.major)
+      .map((c: { name: string }) => c.name) as string[];
+  });
+
+  for (const year of [1200, 1500, 2020]) {
+    test(`hides the others in ${year}, and brings them back`, async ({ page }) => {
+      await seekTo(page, year);
+      const major = await majors(page);
+      const badges = () => names(page, '.civ-badge:visible');
+      const rows = () => names(page, '.legend__item:visible');
+      const [allBadges, allRows] = [await badges(), await rows()];
+      expect(allBadges.some((n) => !major.includes(n))).toBe(true);
+
+      await page.locator('#major-only').check();
+      await expect.poll(async () => (await badges()).filter((n) => !major.includes(n))).toEqual([]);
+      expect(await rows()).toEqual(allRows.filter((n) => major.includes(n)));
+      expect(await badges()).toEqual(allBadges.filter((n) => major.includes(n)));
+
+      await page.locator('#major-only').uncheck();
+      await expect.poll(badges).toEqual(allBadges);
+      expect(await rows()).toEqual(allRows);
+    });
+  }
+
+  test('takes the land and the events of the others off too', async ({ page }) => {
+    // The War of the Pacific, between Chile and Peru, is under way.
+    await seekTo(page, 1880);
+    const [land, marks] = [await paintedPixels(page, 'territory', 1),
+      await page.locator('.timeline__event').count()];
+    await expect(page.locator('.event-chip', { hasText: 'Chile takes' })).toBeVisible();
+
+    await page.locator('#major-only').check();
+    await expect(page.locator('.event-chip', { hasText: 'Chile takes' })).toHaveCount(0);
+    expect(await paintedPixels(page, 'territory', 1)).toBeLessThan(land);
+    const left = await page.locator('.timeline__event').count();
+    expect(left).toBeLessThan(marks);
+    expect(left).toBeGreaterThan(marks * 0.8);
+  });
+
+  test('a hidden selection steps aside and comes back', async ({ page }) => {
+    await seekTo(page, 1500);
+    await page.locator('.legend__item', { hasText: 'Kingdom of Scotland' }).click();
+    await page.mouse.move(720, 700);
+    const inspector = page.locator('.inspector__name');
+    await expect(inspector).toHaveText('Kingdom of Scotland');
+    await page.locator('#major-only').check();
+    await expect(page.locator('#inspector')).toBeHidden();
+    await page.locator('#major-only').uncheck();
+    await expect(inspector).toHaveText('Kingdom of Scotland');
+  });
+
+  test('works from the keyboard without getting in its way', async ({ page }) => {
+    await seekTo(page, 1500);
+    const filter = page.locator('#major-only');
+    await filter.focus();
+    await page.keyboard.press('Space');
+    await expect(filter).toBeChecked();
+    await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Play');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#year-value')).toHaveText('1510 CE');
+  });
+
+  test('stays on through playback', async ({ page }) => {
+    const major = await majors(page);
+    await seekTo(page, 1400);
+    await page.locator('#major-only').check();
+    await page.locator('#speed').selectOption('8');
+    await page.locator('#play').click();
+    for (let i = 0; i < 6; i++) {
+      await page.waitForTimeout(250);
+      expect((await names(page, '.civ-badge:visible')).filter((n) => !major.includes(n))).toEqual([]);
+    }
+  });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    test('is in the list, and shows on its button once closed', async ({ page }) => {
+      await seekTo(page, 1500);
+      const [toggle, count] = [page.locator('#legend-toggle'), page.locator('#legend-count')];
+      const all = Number(await count.textContent());
+      await expect(toggle.getByText('major', { exact: true })).toBeHidden();
+      await toggle.tap();
+      await page.locator('.legend__filter').tap();
+      await expect.poll(async () => Number(await count.textContent())).toBeLessThan(all);
+      await toggle.tap();
+      await expect(page.locator('#legend')).toBeHidden();
+      await expect(toggle.getByText('major', { exact: true })).toBeVisible();
+    });
+  });
 });
 
 /** Crowded emblems shrink to dots instead of burying one another. */

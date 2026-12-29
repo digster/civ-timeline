@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allCivilizations, eras, events } from '../data/index';
 import { quantizeRing } from '../data/geometry';
+import { MAJOR } from '../data/major';
 import { TimeScale, yearsOnScreen } from '../src/core/timescale';
 import { assignColours } from './colors';
 import { SCHEMA_VERSION, type Civilization, type Dataset, type Keyframe, type Media } from '../src/data/schema';
@@ -91,6 +92,7 @@ export function bakeDataset(): Dataset {
         holdings: src.holdings.map((h) => ({ ...h, territory: quantize(h.territory) })),
       }),
       ...(src.maritime && { maritime: true }),
+      ...(MAJOR.has(src.id) && { major: true }),
     };
   });
 

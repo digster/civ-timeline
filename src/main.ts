@@ -12,9 +12,10 @@ import './styles/main.css';
 import { Clock, trackPace } from './core/clock';
 import { SECONDS_PER_PASS, TimeScale, eraAt, formatYear } from './core/timescale';
 import { createViewStore, type Camera, type ViewState } from './core/store';
-import { EventIndex, buildOverrides } from './core/eventState';
+import { EventIndex, buildOverrides, eventsOfMajor } from './core/eventState';
 import { loadDataset, type LoadedData } from './data/loader';
 import type { Region } from './data/schema';
+import type { MappedCivilization } from './core/lifecycle';
 import { Flight } from './geo/flight';
 import { MAX_ZOOM, MIN_ZOOM, MapProjection, clampCamera, fitCamera, zoomAt } from './geo/projection';
 import { Basemap, DARK_THEME } from './geo/basemap';
@@ -71,7 +72,9 @@ async function main() {
   const scale = new TimeScale();
   const clock = new Clock({ ...dataset.timeline, pace: trackPace(scale, SECONDS_PER_PASS) });
   const view = createViewStore();
-  const eventIndex = new EventIndex(dataset.events);
+  /** The same history twice: all of it, and as the "Major only" filter shows it. */
+  const majorEvents = eventsOfMajor(dataset.events, (id) => byId.get(id)?.major === true);
+  const eventIndex = { all: new EventIndex(dataset.events), major: new EventIndex(majorEvents) };
 
   // The stylesheet handles this for the DOM; the canvas has to be told.
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -105,6 +108,13 @@ async function main() {
     // On small screens the list covers the map, so choosing from it closes it.
     onSelect: (id) => { focusCallbacks.onSelect(id); legendPanel.close(); },
     onRegion: (region) => { legendPanel.close(); zoomToRegion(region); },
+    onMajorOnly: (majorOnly) => {
+      view.set({ majorOnly });
+      timeline.setEvents(majorOnly ? majorEvents : dataset.events);
+      // On small screens the switch is out of sight once the list is closed.
+      el('legend-kind').hidden = !majorOnly;
+      requestRender();
+    },
   });
 
   const timeline = new Timeline({
@@ -248,8 +258,10 @@ async function main() {
     const moving = settleTimer !== undefined;
     basemap.draw(stage.layers.basemap, state.camera, size, moving);
 
-    scene = buildScene(visibleIndex.at(year), year);
-    const activeEvents = eventIndex.activeAt(year);
+    const { majorOnly } = state;
+    const kept = (civs: MappedCivilization[]) => (majorOnly ? civs.filter((c) => c.major) : civs);
+    scene = buildScene(kept(visibleIndex.at(year)), year);
+    const activeEvents = eventIndex[majorOnly ? 'major' : 'all'].activeAt(year);
     const still = reducedMotion.matches;
     const overrides = buildOverrides(activeEvents, (id) => byId.get(id), year, still);
     const focusId = focusOf(state);
@@ -267,7 +279,7 @@ async function main() {
     );
 
     labels.update(scene, projection, focusId);
-    const living = livingIndex.at(year);
+    const living = kept(livingIndex.at(year));
     legend.update(living, focusId);
     legendCount.textContent = String(living.length);
     banner.update(activeEvents);

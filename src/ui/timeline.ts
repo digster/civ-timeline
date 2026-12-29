@@ -241,6 +241,13 @@ export class Timeline {
     this.o.scrubber.setAttribute('aria-valuetext', formatYear(rounded));
   }
 
+  /** Mark a different set of events on the track. */
+  setEvents(events: CivEvent[]): void {
+    this.o.events = events;
+    this.showTooltip([]);
+    this.refresh();
+  }
+
   /** Re-lay-out the static marks; call after a container resize. */
   refresh(): void {
     this.buildStatic();

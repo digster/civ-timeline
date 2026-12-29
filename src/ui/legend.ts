@@ -16,6 +16,7 @@ export interface LegendCallbacks {
   onHover: (civId: string | null) => void;
   onSelect: (civId: string) => void;
   onRegion: (region: Region) => void;
+  onMajorOnly: (majorOnly: boolean) => void;
 }
 
 interface Section { el: HTMLElement; heading: HTMLElement; count: HTMLElement }
@@ -29,6 +30,7 @@ export class Legend {
 
   constructor(root: HTMLElement, callbacks: LegendCallbacks) {
     this.callbacks = callbacks;
+    root.append(this.createFilter());
     for (const region of REGIONS) {
       const section = this.createSection(region);
       this.sections.set(region, section);
@@ -81,6 +83,21 @@ export class Legend {
     }
     // Copied: the caller may reuse its array.
     this.listed = [...civs];
+  }
+
+  /** The switch that leaves out all but the major civilizations. */
+  private createFilter(): HTMLElement {
+    const label = document.createElement('label');
+    label.className = 'legend__filter';
+    label.title = 'Leave out lesser states. The About panel says what counts as major.';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.id = 'major-only';
+    input.className = 'switch';
+    input.setAttribute('role', 'switch');
+    input.addEventListener('change', () => this.callbacks.onMajorOnly(input.checked));
+    label.append('Major only', input);
+    return label;
   }
 
   private createSection(region: Region): Section {

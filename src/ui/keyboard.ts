@@ -2,9 +2,9 @@
 import type { Clock } from '../core/clock';
 
 /** Elements that use the arrow keys, Home and End themselves. */
-const TAKES_ALL_KEYS = 'input, select, textarea';
+const TAKES_ALL_KEYS = 'input:not([type="checkbox"]), select, textarea';
 /** Elements that space already presses. */
-const PRESSED_BY_SPACE = 'button, a, summary, [role="button"]';
+const PRESSED_BY_SPACE = 'button, a, summary, input, [role="button"]';
 
 export interface KeyboardActions {
   onEscape: () => void;

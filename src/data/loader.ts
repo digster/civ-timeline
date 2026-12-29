@@ -144,7 +144,9 @@ function validateCiv(
   raw: unknown, path: string, seen: Set<string>, tlStart: number, tlEnd: number,
 ): Civilization {
   if (!isObject(raw)) fail(path, 'expected an object');
-  const { id, name, region, start, end, color, media, summary, territory, seat, holdings } = raw;
+  const {
+    id, name, region, start, end, color, media, summary, territory, seat, holdings, major,
+  } = raw;
 
   if (typeof id !== 'string' || id.length === 0) fail(path, 'id must be a non-empty string');
   if (seen.has(id)) fail(path, `duplicate civilization id "${id}"`);
@@ -161,6 +163,7 @@ function validateCiv(
     fail(`${path}.color`, `expected #rrggbb, got "${String(color)}"`);
   }
   if (typeof summary !== 'string' || summary.length === 0) fail(`${path}.summary`, 'must be non-empty');
+  if (major !== undefined && typeof major !== 'boolean') fail(`${path}.major`, 'must be a boolean');
 
   if (!isObject(media)) fail(`${path}.media`, 'expected an object');
   if (media.kind !== 'photo' && media.kind !== 'emblem') {

@@ -73,6 +73,18 @@ export class EventIndex {
   get all(): readonly CivEvent[] { return this.sorted; }
 }
 
+/**
+ * The events to keep when only major civilizations are shown: those in which at
+ * least one took part. The other side may be hidden, but a great power's wars are
+ * part of its story, and without the event that ended it, it would linger on the
+ * map past its last year for no visible reason.
+ */
+export function eventsOfMajor(
+  events: readonly CivEvent[], isMajor: (civId: string) => boolean,
+): CivEvent[] {
+  return events.filter((e) => e.actors.some(isMajor));
+}
+
 /** Per-civilization visual changes contributed by the active events. */
 export interface CivOverride {
   /** Colour to blend the base fill toward (a conquest bleeding in). */
