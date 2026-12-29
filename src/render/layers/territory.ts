@@ -2,7 +2,7 @@
  * Territory layer — the filled areas each civilization occupies.
  *
  * Redrawn every frame. Kept cheap by only considering civilizations alive at
- * the current year (see the loader's interval index): of ~150 civilizations,
+ * the current year (see the loader's interval index): of ~200 civilizations,
  * only 10-45 are ever on screen at once.
  *
  * Every draw here goes through an explicit `Path2D` rather than the canvas
@@ -12,7 +12,7 @@ import { tremble, type CivOverride } from '../../core/eventState';
 import type { Ring } from '../../data/schema';
 import type { MapProjection } from '../../geo/projection';
 import type { SceneItem } from '../../geo/scene';
-import { centroid, toGeometry, type RenderShape } from '../../geo/territory';
+import { centroid, type RenderShape } from '../../geo/territory';
 import { rgba, mixHex } from '../palette';
 
 export interface TerritoryStyle {
@@ -68,14 +68,18 @@ function paintScene(
     // clearly without hiding the surrounding political context.
     const focusDim = focusId && focusId !== civ.id ? 0.32 : 1;
 
-    for (const shape of mergeEqual(shapes)) {
-      const alpha = shape.alpha * (override?.alphaScale ?? 1) * focusDim;
+    for (const group of groupAlike(shapes)) {
+      const alpha = group.alpha * (override?.alphaScale ?? 1) * focusDim;
       if (alpha <= 0.004) continue;
 
       ctx.save();
-      applyShapeTransform(ctx, projection, shape.rings, shape.scale, tremble(year, override?.shake ?? 0));
+      applyShapeTransform(ctx, projection, group.lands[0], group.scale, tremble(year, override?.shake ?? 0));
 
-      const path = projection.toPath2D(toGeometry(shape.rings));
+      let path = projection.outlineOf(group.lands[0]);
+      if (group.lands.length > 1) {
+        path = new Path2D(path);
+        for (const land of group.lands.slice(1)) path.addPath(projection.outlineOf(land));
+      }
 
       if (override?.hatch) {
         const vp = projection.currentViewport;
@@ -107,15 +111,17 @@ function paintScene(
  * provinces of one state would otherwise show a darker seam where they overlap;
  * as a single path their union is filled once.
  */
-function mergeEqual(shapes: readonly RenderShape[]): RenderShape[] {
-  const merged: RenderShape[] = [];
-  for (const shape of shapes) {
-    const alike = merged.find((m) => m.alpha === shape.alpha && m.scale === 1 && shape.scale === 1);
-    if (alike) alike.rings = [...alike.rings, ...shape.rings];
-    else merged.push({ ...shape });
+function groupAlike(shapes: readonly RenderShape[]): Group[] {
+  const groups: Group[] = [];
+  for (const { rings, alpha, scale } of shapes) {
+    const alike = groups.find((g) => g.alpha === alpha && g.scale === 1 && scale === 1);
+    if (alike) alike.lands.push(rings);
+    else groups.push({ lands: [rings], alpha, scale });
   }
-  return merged;
+  return groups;
 }
+
+interface Group { lands: Ring[][]; alpha: number; scale: number }
 
 /**
  * Scale a shape about its own projected centroid and apply war shake.

@@ -10,7 +10,8 @@
 import { geoNaturalEarth1, geoPath, type GeoProjection, type GeoPath } from 'd3-geo';
 import { Path2DContext } from './path2d';
 import type { Camera } from '../core/store';
-import type { LonLat } from '../data/schema';
+import type { LonLat, Ring } from '../data/schema';
+import { toGeometry } from './territory';
 
 export interface Viewport {
   width: number;
@@ -20,6 +21,9 @@ export interface Viewport {
 export class MapProjection {
   readonly projection: GeoProjection;
   private viewport: Viewport = { width: 0, height: 0 };
+  private camera: Camera | null = null;
+  /** Outlines already projected for the current viewport and camera. */
+  private outlines = new WeakMap<Ring[], Path2D>();
 
   constructor() {
     this.projection = geoNaturalEarth1();
@@ -30,7 +34,11 @@ export class MapProjection {
    * camera. Called on resize and on any zoom/pan change.
    */
   update(viewport: Viewport, camera: Camera): void {
+    const { width, height } = this.viewport;
+    if (camera === this.camera && viewport.width === width && viewport.height === height) return;
     this.viewport = viewport;
+    this.camera = camera;
+    this.outlines = new WeakMap();
 
     // fitExtent sizes the projection to the sphere; multiplying the resulting
     // scale by camera.scale zooms about the map centre.
@@ -75,6 +83,20 @@ export class MapProjection {
     const generator = geoPath(this.projection, adapter as unknown as CanvasRenderingContext2D);
     generator(geometry as Parameters<GeoPath>[0]);
     return adapter.path;
+  }
+
+  /**
+   * The outline of a set of lands. Kept for as long as the view stays put, since
+   * most lands on the map at any moment are colonies at rest: the same rings,
+   * frame after frame.
+   */
+  outlineOf(rings: Ring[]): Path2D {
+    let path = this.outlines.get(rings);
+    if (!path) {
+      path = this.toPath2D(toGeometry(rings));
+      this.outlines.set(rings, path);
+    }
+    return path;
   }
 
   get currentViewport(): Viewport { return this.viewport; }
