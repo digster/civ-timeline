@@ -20,7 +20,8 @@
  * Authoring guideline: keep vertex counts stable across a civilization's
  * keyframes so tier 1 applies. Tier 2 is the safety net, not the target.
  */
-import type { Civilization, Keyframe, LonLat, Ring } from '../data/schema';
+import type { Civilization, Holding, Keyframe, LonLat, Ring } from '../data/schema';
+import type { Exit, MappedCivilization } from '../core/lifecycle';
 
 /** A shape ready to draw, with the alpha and scale it should be drawn at. */
 export interface RenderShape {
@@ -31,9 +32,6 @@ export interface RenderShape {
   scale: number;
 }
 
-/** Years over which a civilization fades in at birth and out at death. */
-export const BIRTH_FADE = 60;
-export const DEATH_FADE = 80;
 /** Minimum opacity for a civilization that exists but has only just appeared. */
 export const BIRTH_FLOOR = 0.18;
 
@@ -56,6 +54,40 @@ export function centroid(rings: Ring[]): LonLat {
     }
   }
   return count === 0 ? [0, 0] : [sumX / count, sumY / count];
+}
+
+/**
+ * GeoJSON for a ring set. Every ring is its own polygon: in GeoJSON the second
+ * ring of a Polygon is a HOLE, so separate lands must not share one.
+ */
+export function toGeometry(rings: Ring[]): GeoJSON.MultiPolygon {
+  return {
+    type: 'MultiPolygon',
+    // GeoJSON requires closed rings; our authored rings are open.
+    coordinates: rings.map((ring) => [[...ring, ring[0]]]),
+  };
+}
+
+const areas = new WeakMap<Ring[], number>();
+
+/** Approximate area in square degrees at the equator, for ranking by size. */
+export function ringsArea(rings: Ring[]): number {
+  const known = areas.get(rings);
+  if (known !== undefined) return known;
+  let total = 0;
+  for (const ring of rings) {
+    let twice = 0;
+    let lat = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const [x0, y0] = ring[i];
+      const [x1, y1] = ring[(i + 1) % ring.length];
+      twice += x0 * y1 - x1 * y0;
+      lat += y0;
+    }
+    total += Math.abs(twice / 2) * Math.cos((lat / ring.length) * (Math.PI / 180));
+  }
+  areas.set(rings, total);
+  return total;
 }
 
 /** True when two keyframes share ring/vertex structure, enabling a true morph. */
@@ -110,41 +142,88 @@ export function bracket(frames: Keyframe[], year: number): { a: number; b: numbe
   return { a: last, b: last, t: 0 };
 }
 
+/** Share of a conquest during which the land changes colour before it fades. */
+export const CONQUEST_HOLD = 0.5;
+
+/** Progress through a civilization's exit: 0 until its event begins, then to 1. */
+export function exitProgress(exit: Exit, year: number): number {
+  return Math.min(1, Math.max(0, (year - exit.from) / (exit.to - exit.from)));
+}
+
 /**
  * Life-cycle opacity: fades a civilization in shortly after `start` and out as
  * it approaches `end`, so polities do not pop into and out of existence.
- * Returns 0 outside the lifespan entirely.
+ *
+ * Three cases do not fade on the plain dates (see core/lifecycle.ts): one that
+ * is finished off by an event fades with that event, and one that reaches
+ * either edge of the timeline does not fade at that edge at all.
+ * Returns 0 whenever nothing should be drawn.
  */
-export function lifecycleAlpha(civ: Civilization, year: number): number {
-  if (year < civ.start || year > civ.end) return 0;
-
-  // Guard against fade windows longer than the civilization itself (short-lived
-  // polities like the Rashidun Caliphate), which would otherwise never reach
-  // full opacity or would fade in and out simultaneously.
-  const span = civ.end - civ.start;
-  const birth = Math.min(BIRTH_FADE, span / 2);
-  const death = Math.min(DEATH_FADE, span / 2);
+export function lifecycleAlpha(civ: MappedCivilization, year: number): number {
+  const { visibleFrom, visibleTo, fadeIn, fadeOut, exit } = civ.lifecycle;
+  if (year < visibleFrom || year > visibleTo) return 0;
 
   // The rising edge has a visible floor: a civilization that exists should
-  // never be completely invisible, or the map is blank at the timeline start
-  // (and at every civilization's founding frame). The falling edge has NO
-  // floor, so a civilization still fades out completely at its end.
-  const rising = birth <= 0 ? 1 : Math.max(BIRTH_FLOOR, smoothstep((year - civ.start) / birth));
-  const falling = death <= 0 ? 1 : smoothstep((civ.end - year) / death);
+  // never be completely invisible, or every founding frame draws nothing. The
+  // falling edge has NO floor, so it still fades out completely at its end.
+  const rising = fadeIn === 0
+    ? 1
+    : Math.max(BIRTH_FLOOR, smoothstep((year - civ.start) / fadeIn));
+
+  let falling = 1;
+  if (exit) {
+    const p = exitProgress(exit, year);
+    // Conquered land takes the victor's colour first and only then gives way to
+    // the victor's own territory; a collapse just comes apart from the start.
+    falling = exit.cause === 'conquest'
+      ? 1 - smoothstep((p - CONQUEST_HOLD) / (1 - CONQUEST_HOLD))
+      : 1 - smoothstep(p);
+  } else if (fadeOut > 0) {
+    falling = smoothstep((civ.end - year) / fadeOut);
+  }
   return Math.min(rising, falling);
 }
 
 /**
  * Produce the drawable shapes for a civilization at `year`.
  *
- * Returns an empty array outside its lifespan, one shape when morphing or
- * resting on a keyframe, and two shapes mid cross-dissolve.
+ * Returns an empty array when it is not on the map. The heartland is one shape
+ * when morphing or resting on a keyframe and two mid cross-dissolve; each
+ * holding adds its own after it.
  */
-export function shapesAt(civ: Civilization, year: number): RenderShape[] {
-  const alpha = lifecycleAlpha(civ, year);
-  if (alpha <= 0) return [];
+export function shapesAt(civ: MappedCivilization, year: number): RenderShape[] {
+  return resolveAt(civ, year)?.shapes ?? [];
+}
 
-  const frames = civ.territory;
+/** Everything about where a civilization is at `year`, or null if it is not shown. */
+export function resolveAt(
+  civ: MappedCivilization, year: number,
+): { shapes: RenderShape[]; alpha: number; anchor: LonLat } | null {
+  const alpha = lifecycleAlpha(civ, year);
+  if (alpha <= 0) return null;
+
+  const shapes = interpolate(civ.territory, year, alpha);
+  const anchor = civ.seat ?? centreOf(shapes);
+  for (const holding of civ.holdings ?? []) {
+    const held = holdingAlpha(holding, civ, year);
+    if (held > 0) shapes.push(...interpolate(holding.territory, year, alpha * held));
+  }
+  return { shapes, alpha, anchor };
+}
+
+/** Years over which a holding fades in when won and out when lost. */
+export const HOLDING_FADE = 12;
+
+function holdingAlpha({ start, end }: Holding, civ: Civilization, year: number): number {
+  const fade = Math.min(HOLDING_FADE, (end - start) / 2);
+  // Held from the very start, or to the very end, it shares its owner's fade.
+  const rising = start <= civ.start ? 1 : smoothstep((year - start) / fade);
+  const falling = end >= civ.end ? 1 : smoothstep((end - year) / fade);
+  return Math.min(rising, falling);
+}
+
+/** Shapes at `year` regardless of lifespan, clamped to the authored keyframes. */
+function interpolate(frames: Keyframe[], year: number, alpha: number): RenderShape[] {
   const { a, b, t } = bracket(frames, year);
 
   // Resting on (or clamped to) a single keyframe.
@@ -168,10 +247,17 @@ export function shapesAt(civ: Civilization, year: number): RenderShape[] {
   ];
 }
 
-/** Representative map position for a civilization at `year` (for emblems/labels). */
-export function anchorAt(civ: Civilization, year: number): LonLat | null {
-  const shapes = shapesAt(civ, year);
-  if (shapes.length === 0) return null;
+/**
+ * Representative map position for a civilization (for emblems, labels and event
+ * marks): its seat if it has one, or else the middle of its heartland. Always answers: outside its lifespan this is the last known position,
+ * because an event outlives the civilization it destroys and still needs
+ * somewhere to be drawn.
+ */
+export function anchorAt(civ: Civilization, year: number): LonLat {
+  return civ.seat ?? centreOf(interpolate(civ.territory, year, 1));
+}
+
+function centreOf(shapes: RenderShape[]): LonLat {
   // Use the most opaque shape so the emblem tracks the dominant form mid-dissolve.
   let best = shapes[0];
   for (const s of shapes) if (s.alpha > best.alpha) best = s;

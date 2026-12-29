@@ -16,7 +16,13 @@ export class Inspector {
     this.baseUrl = baseUrl;
   }
 
-  show(civ: Civilization, year: number): void {
+  /**
+   * `pinned` means chosen by a click rather than merely hovered. Only then does
+   * the panel accept the pointer: it opens on top of the map, and if it caught
+   * the hover that opened it, it would close itself and flicker.
+   */
+  show(civ: Civilization, pinned: boolean): void {
+    this.el.classList.toggle('inspector--pinned', pinned);
     // Re-rendering identical markup every frame would blow away text selection
     // and thrash the DOM, so only rebuild when the subject actually changes.
     if (this.currentId === civ.id) return;
@@ -39,7 +45,6 @@ export class Inspector {
       </div>` : `<div class="inspector__credit">Emblem drawn for this project.</div>`}
     `;
     this.el.hidden = false;
-    void year;
   }
 
   hide(): void {

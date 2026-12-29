@@ -1,6 +1,6 @@
 /** Mesopotamia, Anatolia, the Levant and the Iranian plateau. */
 import type { CivSource } from '../types';
-import { growing, kf, blob } from '../geometry';
+import { blob, growing, kf, outlines } from '../geometry';
 
 export const nearEast: CivSource[] = [
   {
@@ -53,11 +53,11 @@ export const nearEast: CivSource[] = [
   {
     id: 'phoenicia', name: 'Phoenicia', region: 'near-east', start: -1500, end: -330,
     summary: 'Maritime traders of the Levantine coast whose alphabet is the ancestor of Greek, Latin and most scripts written today. Their colonies ringed the Mediterranean.',
-    territory: growing(35.4, 34.0, [
-      { year: -1500, rx: 0.9, ry: 2.2 },
-      { year: -900, rx: 1.2, ry: 3.0 },
-      { year: -330, rx: 0.9, ry: 2.2 },
-    ], { seed: 61, rotate: 12, irregularity: 0.2 }),
+    territory: growing(35.7, 34.0, [
+      { year: -1500, rx: 0.9, ry: 2.0 },
+      { year: -900, rx: 1.1, ry: 2.8 },
+      { year: -330, rx: 0.9, ry: 2.0 },
+    ], { seed: 61, rotate: -14, irregularity: 0.2 }),
   },
   {
     id: 'assyria', name: 'Neo-Assyrian Empire', region: 'near-east', start: -911, end: -609,
@@ -116,5 +116,29 @@ export const nearEast: CivSource[] = [
       { year: 620, rx: 17.0, ry: 8.5 },
       { year: 651, rx: 8.0, ry: 5.0 },
     ], { seed: 121, rotate: 8 }),
+  },
+  {
+    id: 'saba', name: 'Saba & Himyar', region: 'near-east', start: -1000, end: 525,
+    summary: 'The incense kingdoms of southern Arabia, grown rich on frankincense and myrrh and fed by the great Marib dam. The last of them, Himyar, fell to Aksum around 525.',
+    territory: outlines(
+      [-1000, 45, 15.5, 1.8, 1.4], [-300, 45.8, 15.6, 3.4, 2.0], [350, 46, 16.0, 5.2, 3.0],
+      [525, 45, 15.0, 3.0, 2.0],
+    ),
+  },
+  {
+    id: 'israel-judah', name: 'Israel & Judah', region: 'near-east', start: -1000, end: -586,
+    summary: 'Two small highland kingdoms whose scriptures shaped three world religions. Assyria destroyed Israel in 722 BCE; Babylon took Jerusalem and burned its temple in 586.',
+    territory: outlines(
+      [-1000, 35.2, 31.8, 0.7, 1.0], [-900, 35.3, 32.0, 0.8, 1.5], [-722, 35.3, 32.0, 0.8, 1.4],
+      [-700, 35.0, 31.5, 0.6, 0.7],
+    ),
+  },
+  {
+    id: 'babylonia', name: 'Middle Babylonia', region: 'near-east', start: -1570, end: -729,
+    summary: 'Kassite kings from the Zagros mountains ruled Babylon for longer than any other dynasty. It remained the Near East’s centre of learning under their successors, until Assyria took it in 729 BCE.',
+    territory: outlines(
+      [-1570, 44.6, 32.6, 2.6, 1.8], [-1350, 44.8, 32.6, 3.8, 2.4], [-1155, 44.6, 32.8, 3.2, 2.2],
+      [-729, 44.6, 32.8, 3.0, 2.1],
+    ),
   },
 ];

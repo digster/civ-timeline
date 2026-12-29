@@ -1,6 +1,6 @@
 /** Mainland and maritime Southeast Asia. */
 import type { CivSource } from '../types';
-import { growing } from '../geometry';
+import { growing, outlines } from '../geometry';
 
 export const southeastAsia: CivSource[] = [
   {
@@ -67,5 +67,24 @@ export const southeastAsia: CivSource[] = [
       { year: 1600, rx: 4.5, ry: 4.5 },
       { year: 1767, rx: 2.6, ry: 2.6 },
     ], { seed: 801 }),
+  },
+  {
+    id: 'java', name: 'Javanese Kingdoms', region: 'southeast-asia', start: 732, end: 1293,
+    summary: 'Mataram, Kediri and Singhasari, the rice-rich kingdoms of central and eastern Java. The Shailendra kings built Borobudur, the largest Buddhist monument in the world, around the year 800.',
+    territory: outlines(
+      [732, 110.4, -7.4, 1.4, 0.9], [1000, 111.8, -7.5, 3.2, 1.2], [1293, 111.8, -7.5, 3.2, 1.2],
+    ),
+  },
+  {
+    id: 'malacca', name: 'Malacca Sultanate', region: 'southeast-asia', start: 1400, end: 1511,
+    summary: 'The port that commanded the strait between India and China, and helped spread Islam through the islands. Portugal seized it in 1511.',
+    territory: outlines([1400, 102.3, 2.6, 0.8, 0.8], [1480, 102.3, 3.6, 1.6, 2.6, 25]),
+  },
+  {
+    id: 'mataram', name: 'Mataram Sultanate', region: 'southeast-asia', start: 1587, end: 1755,
+    summary: 'The last great independent state of Java, Muslim heir to the court culture of Majapahit, worn down by the Dutch and divided between two rival courts in 1755.',
+    territory: outlines(
+      [1587, 110.5, -7.6, 1.2, 0.8], [1640, 110.6, -7.4, 4.2, 1.2], [1755, 110.6, -7.7, 2.2, 0.7],
+    ),
   },
 ];

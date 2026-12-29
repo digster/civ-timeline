@@ -12,9 +12,10 @@
  * (The land-recolouring, shaking, fading and hatching that accompany these are
  * applied by the territory layer via overrides from core/eventState.)
  */
-import type { CivEvent, LonLat } from '../../data/schema';
+import type { CivEvent, EventType, LonLat } from '../../data/schema';
 import type { ActiveEvent } from '../../core/eventState';
 import type { MapProjection } from '../../geo/projection';
+import { buildRoute, type Route } from '../../geo/route';
 import { rgba } from '../palette';
 
 /** Resolves an actor id to its current map position. */
@@ -22,14 +23,25 @@ export type AnchorResolver = (civId: string) => LonLat | null;
 /** Resolves an actor id to its colour. */
 export type ColorResolver = (civId: string) => string;
 
+/**
+ * The moment of each animation that says the most on its own: the arrow landed,
+ * the voyagers arrived, the pieces apart. Marks still fade in and out.
+ */
+const STILL_POSE: Record<EventType, number> = {
+  war: 0.5, conquest: 1, migration: 1, conversion: 0.2, collapse: 0.5, founding: 0.35,
+};
+
 export function drawEvents(
   ctx: CanvasRenderingContext2D,
   projection: MapProjection,
   active: ActiveEvent[],
   anchorOf: AnchorResolver,
   colorOf: ColorResolver,
+  /** Hold every mark in its most telling pose instead of animating it. */
+  still = false,
 ): void {
-  for (const a of active) {
+  for (const event of active) {
+    const a = still ? { ...event, t: STILL_POSE[event.event.type] } : event;
     switch (a.event.type) {
       case 'war':       drawWar(ctx, projection, a, anchorOf, colorOf); break;
       case 'conquest':  drawConquest(ctx, projection, a, anchorOf, colorOf); break;
@@ -41,67 +53,43 @@ export function drawEvents(
   }
 }
 
-/** Screen-space endpoints for a two-actor event, honouring explicit overrides. */
-function endpoints(
-  projection: MapProjection,
-  event: CivEvent,
-  anchorOf: AnchorResolver,
-): { from: [number, number]; to: [number, number] } | null {
-  const fromLL = event.from ?? (event.actors[0] ? anchorOf(event.actors[0]) : null);
-  const toLL = event.to ?? (event.actors[1] ? anchorOf(event.actors[1]) : null);
-  if (!fromLL || !toLL) return null;
-  const from = projection.project(fromLL);
-  const to = projection.project(toLL);
-  if (!from || !to) return null;
-  return { from, to };
+/** The path a two-place event follows, honouring explicit coordinates. */
+function routeOf(
+  projection: MapProjection, event: CivEvent, anchorOf: AnchorResolver, bow: number,
+): Route | null {
+  const from = event.from ?? (event.actors[0] ? anchorOf(event.actors[0]) : null);
+  const to = event.to ?? (event.actors[1] ? anchorOf(event.actors[1]) : null);
+  return from && to ? buildRoute(projection, from, to, bow) : null;
 }
 
-/**
- * Quadratic control point that bows a line into an arc, perpendicular to the
- * chord. Gives strikes an trajectory rather than a flat ruler line.
- */
-function controlPoint(from: [number, number], to: [number, number], bow = 0.22): [number, number] {
-  const mx = (from[0] + to[0]) / 2;
-  const my = (from[1] + to[1]) / 2;
-  const dx = to[0] - from[0];
-  const dy = to[1] - from[1];
-  return [mx - dy * bow, my + dx * bow];
-}
-
-/** Point along a quadratic bezier at parameter t. */
-function bezierAt(
-  p0: [number, number], p1: [number, number], p2: [number, number], t: number,
-): [number, number] {
-  const u = 1 - t;
-  return [
-    u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0],
-    u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1],
-  ];
+/** Stroke a route up to fraction `t` in the current style. */
+function strokeRoute(ctx: CanvasRenderingContext2D, route: Route, t: number): void {
+  ctx.beginPath();
+  for (const line of route.lines(t)) {
+    line.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+  }
+  ctx.stroke();
 }
 
 function drawWar(
   ctx: CanvasRenderingContext2D, projection: MapProjection, a: ActiveEvent,
   anchorOf: AnchorResolver, colorOf: ColorResolver,
 ): void {
-  const pts = endpoints(projection, a.event, anchorOf);
-  if (!pts) return;
+  const route = routeOf(projection, a.event, anchorOf, 0.22);
+  if (!route) return;
   const color = colorOf(a.event.actors[0]);
-  const ctrl = controlPoint(pts.from, pts.to);
 
   ctx.save();
-  // The strike line draws progressively, so the attack visibly travels.
+  // Dashes run along the line and a head rides it, so the attack visibly travels.
   ctx.strokeStyle = rgba(color, a.intensity * 0.85);
   ctx.lineWidth = 2.2;
   ctx.setLineDash([7, 6]);
   ctx.lineDashOffset = -a.t * 60;
-  ctx.beginPath();
-  ctx.moveTo(pts.from[0], pts.from[1]);
-  ctx.quadraticCurveTo(ctrl[0], ctrl[1], pts.to[0], pts.to[1]);
-  ctx.stroke();
+  strokeRoute(ctx, route, 1);
   ctx.setLineDash([]);
 
   // Leading head.
-  const head = bezierAt(pts.from, ctrl, pts.to, Math.min(1, a.t * 1.3));
+  const head = route.at(Math.min(1, a.t * 1.3));
   ctx.fillStyle = rgba(color, a.intensity);
   ctx.beginPath();
   ctx.arc(head[0], head[1], 3.5, 0, Math.PI * 2);
@@ -110,10 +98,11 @@ function drawWar(
   // Clash burst once the strike lands.
   if (a.t > 0.55) {
     const burst = (a.t - 0.55) / 0.45;
+    const [x, y] = route.at(1);
     ctx.strokeStyle = rgba('#ffd9a0', a.intensity * (1 - burst));
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(pts.to[0], pts.to[1], 6 + burst * 20, 0, Math.PI * 2);
+    ctx.arc(x, y, 6 + burst * 20, 0, Math.PI * 2);
     ctx.stroke();
     // Radiating spokes read as impact rather than a ripple.
     for (let i = 0; i < 6; i++) {
@@ -121,8 +110,8 @@ function drawWar(
       const r0 = 6 + burst * 12;
       const r1 = r0 + 7;
       ctx.beginPath();
-      ctx.moveTo(pts.to[0] + Math.cos(ang) * r0, pts.to[1] + Math.sin(ang) * r0);
-      ctx.lineTo(pts.to[0] + Math.cos(ang) * r1, pts.to[1] + Math.sin(ang) * r1);
+      ctx.moveTo(x + Math.cos(ang) * r0, y + Math.sin(ang) * r0);
+      ctx.lineTo(x + Math.cos(ang) * r1, y + Math.sin(ang) * r1);
       ctx.stroke();
     }
   }
@@ -133,29 +122,21 @@ function drawConquest(
   ctx: CanvasRenderingContext2D, projection: MapProjection, a: ActiveEvent,
   anchorOf: AnchorResolver, colorOf: ColorResolver,
 ): void {
-  const pts = endpoints(projection, a.event, anchorOf);
-  if (!pts) return;
+  const route = routeOf(projection, a.event, anchorOf, 0.16);
+  if (!route) return;
   const color = colorOf(a.event.actors[0]);
-  const ctrl = controlPoint(pts.from, pts.to, 0.16);
-  const head = bezierAt(pts.from, ctrl, pts.to, Math.min(1, a.t * 1.15));
+  const reach = Math.min(1, a.t * 1.15);
 
   ctx.save();
   ctx.strokeStyle = rgba(color, a.intensity * 0.9);
   ctx.lineWidth = 3;
   ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(pts.from[0], pts.from[1]);
-  // Partial bezier via sampling, so the shaft grows toward the target.
-  const steps = 24;
-  const limit = Math.min(1, a.t * 1.15);
-  for (let i = 1; i <= steps; i++) {
-    const p = bezierAt(pts.from, ctrl, pts.to, (i / steps) * limit);
-    ctx.lineTo(p[0], p[1]);
-  }
-  ctx.stroke();
+  // The shaft grows toward the target.
+  strokeRoute(ctx, route, reach);
 
   // Arrowhead oriented along the local tangent.
-  const prev = bezierAt(pts.from, ctrl, pts.to, Math.max(0, limit - 0.04));
+  const head = route.at(reach);
+  const prev = route.at(Math.max(0, reach - 0.04));
   const ang = Math.atan2(head[1] - prev[1], head[0] - prev[0]);
   ctx.fillStyle = rgba(color, a.intensity);
   ctx.beginPath();
@@ -171,25 +152,21 @@ function drawMigration(
   ctx: CanvasRenderingContext2D, projection: MapProjection, a: ActiveEvent,
   anchorOf: AnchorResolver, colorOf: ColorResolver,
 ): void {
-  const pts = endpoints(projection, a.event, anchorOf);
-  if (!pts) return;
+  const route = routeOf(projection, a.event, anchorOf, 0.3);
+  if (!route) return;
   const color = colorOf(a.event.actors[0]);
-  const ctrl = controlPoint(pts.from, pts.to, 0.3);
 
   ctx.save();
   ctx.strokeStyle = rgba(color, a.intensity * 0.5);
   ctx.lineWidth = 1.6;
   ctx.setLineDash([2, 8]);
-  ctx.beginPath();
-  ctx.moveTo(pts.from[0], pts.from[1]);
-  ctx.quadraticCurveTo(ctrl[0], ctrl[1], pts.to[0], pts.to[1]);
-  ctx.stroke();
+  strokeRoute(ctx, route, 1);
   ctx.setLineDash([]);
 
   // A small caravan of motes strung out along the path.
   for (let i = 0; i < 4; i++) {
     const t = Math.max(0, Math.min(1, a.t - i * 0.06));
-    const p = bezierAt(pts.from, ctrl, pts.to, t);
+    const p = route.at(t);
     ctx.fillStyle = rgba(color, a.intensity * (1 - i * 0.22));
     ctx.beginPath();
     ctx.arc(p[0], p[1], 4 - i * 0.6, 0, Math.PI * 2);

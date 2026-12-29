@@ -1,14 +1,16 @@
 /**
  * Loads and renders the Natural Earth land silhouette.
  *
- * The basemap is static for a given viewport+camera, so it is rendered once
- * into an offscreen canvas and blitted each frame. Re-running geoPath over
- * ~10k coastline vertices at 60fps would dominate the frame budget for no
- * visual benefit — the coastlines only change when the camera does.
+ * The outlines are projected once per viewport size and kept as Path2D objects;
+ * the camera is then only a canvas transform over them. The resulting bitmap is
+ * cached and moved around by CameraRaster, so the basemap costs nothing at all
+ * during playback and very little while panning.
  */
 import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
-import type { MapProjection } from './projection';
+import type { Camera } from '../core/store';
+import { CameraRaster } from './cameraRaster';
+import { MapProjection, type Viewport } from './projection';
 
 export interface BasemapTheme {
   ocean: string;
@@ -26,10 +28,26 @@ export const DARK_THEME: BasemapTheme = {
 
 type LandFeature = GeoJSON.Feature<GeoJSON.MultiPolygon>;
 
+/** Outlines in CSS pixels for the resting camera (whole world in view). */
+interface Outlines {
+  sphere: Path2D;
+  graticule: Path2D;
+  land: Path2D;
+}
+
 export class Basemap {
   private land: LandFeature | null = null;
-  private cache: HTMLCanvasElement | null = null;
-  private cacheKey = '';
+  private outlines: Outlines | null = null;
+  private readonly picture: CameraRaster;
+  /** The land alone, for cutting territories off at the coast. */
+  private readonly landMask: CameraRaster;
+  /** The camera the target canvas currently shows, or null if it is stale. */
+  private shown: Camera | null = null;
+
+  constructor(private readonly theme: BasemapTheme) {
+    this.picture = new CameraRaster((ctx, zoom) => this.paint(ctx, zoom));
+    this.landMask = new CameraRaster((ctx) => { if (this.outlines) ctx.fill(this.outlines.land); });
+  }
 
   /** Fetch the vendored TopoJSON and convert the `land` object to GeoJSON. */
   async load(url: string): Promise<void> {
@@ -40,88 +58,72 @@ export class Basemap {
     this.land = feature(topology, object) as unknown as LandFeature;
   }
 
-  get loaded(): boolean { return this.land !== null; }
-
-  /**
-   * Draw the basemap, reusing the cached bitmap when the camera has not moved.
-   * `dpr` is the device pixel ratio, so the cache matches the target resolution.
-   */
-  draw(
-    ctx: CanvasRenderingContext2D,
-    projection: MapProjection,
-    theme: BasemapTheme,
-    dpr: number,
-  ): void {
+  /** Re-project the outlines. Call whenever the viewport changes size. */
+  resize(viewport: Viewport, dpr: number): void {
     if (!this.land) return;
-    const { width, height } = projection.currentViewport;
-    const cam = projection.currentCamera;
-    const key = `${width}x${height}@${dpr}:${cam.scale.toFixed(3)},${cam.x.toFixed(1)},${cam.y.toFixed(1)}`;
+    const projection = new MapProjection();
+    projection.update(viewport, { scale: 1, x: 0, y: 0 });
+    // These paths get magnified by the camera, so subdivide the globe's outline
+    // finely enough that its curves still look like curves at full zoom.
+    projection.projection.precision(0.1);
 
-    if (key !== this.cacheKey || !this.cache) {
-      this.cache = this.render(projection, theme, dpr, width, height);
-      this.cacheKey = key;
-    }
-
-    ctx.drawImage(this.cache, 0, 0, width, height);
+    this.outlines = {
+      sphere: projection.toPath2D({ type: 'Sphere' }),
+      graticule: projection.toPath2D(graticule()),
+      land: projection.toPath2D(this.land),
+    };
+    this.picture.reset(viewport, dpr);
+    this.landMask.reset(viewport, dpr);
+    this.shown = null;
   }
 
-  /** Render the static layers once into an offscreen canvas. */
-  private render(
-    projection: MapProjection,
-    theme: BasemapTheme,
-    dpr: number,
-    width: number,
-    height: number,
-  ): HTMLCanvasElement {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.floor(width * dpr));
-    canvas.height = Math.max(1, Math.floor(height * dpr));
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return canvas;
-    ctx.scale(dpr, dpr);
+  /**
+   * Draw the basemap, touching the canvas only if the camera has moved. Pass
+   * `moving` while a gesture is in progress to trade sharpness for speed.
+   */
+  draw(ctx: CanvasRenderingContext2D, camera: Camera, viewport: Viewport, moving: boolean): void {
+    if (this.shown === camera) return;
+    // The globe does not fill the canvas, so the old picture has to be wiped or
+    // its coastlines remain visible outside the new one.
+    ctx.clearRect(0, 0, viewport.width, viewport.height);
+    ctx.drawImage(this.picture.image(camera, moving), 0, 0, viewport.width, viewport.height);
+    this.shown = this.picture.isSharpAt(camera) ? camera : null;
+  }
 
-    const path = projection.pathFor(ctx);
+  /** Erase everything on `ctx` that is not on land. */
+  clipToLand(ctx: CanvasRenderingContext2D, camera: Camera, viewport: Viewport, moving: boolean): void {
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(this.landMask.image(camera, moving), 0, 0, viewport.width, viewport.height);
+    ctx.restore();
+  }
+
+  private paint(ctx: CanvasRenderingContext2D, zoom: number): void {
+    if (!this.outlines) return;
+    const { sphere, graticule: lines, land } = this.outlines;
 
     // Ocean: fill the projected sphere rather than the whole rect, so the
     // Natural Earth "lens" outline reads as a globe against the page ground.
-    ctx.beginPath();
-    path({ type: 'Sphere' });
-    ctx.fillStyle = theme.ocean;
-    ctx.fill();
+    ctx.fillStyle = this.theme.ocean;
+    ctx.fill(sphere);
 
-    // Graticule at 30 degrees for orientation without visual noise.
-    ctx.beginPath();
-    for (let lon = -180; lon <= 180; lon += 30) {
-      path({
-        type: 'LineString',
-        coordinates: Array.from({ length: 37 }, (_, i) => [lon, -90 + i * 5]),
-      });
-    }
-    for (let lat = -60; lat <= 60; lat += 30) {
-      path({
-        type: 'LineString',
-        coordinates: Array.from({ length: 73 }, (_, i) => [-180 + i * 5, lat]),
-      });
-    }
-    ctx.strokeStyle = theme.graticule;
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    ctx.strokeStyle = this.theme.graticule;
+    ctx.lineWidth = 1 / zoom;
+    ctx.stroke(lines);
 
-    // Landmass.
-    ctx.beginPath();
-    path(this.land!);
-    ctx.fillStyle = theme.land;
-    ctx.fill();
-    ctx.strokeStyle = theme.coastline;
-    ctx.lineWidth = 0.6;
-    ctx.stroke();
-
-    return canvas;
+    ctx.fillStyle = this.theme.land;
+    ctx.fill(land);
+    ctx.strokeStyle = this.theme.coastline;
+    ctx.lineWidth = 0.6 / zoom;
+    ctx.stroke(land);
   }
+}
 
-  /** Drop the cached bitmap (e.g. on theme change). */
-  invalidate(): void {
-    this.cache = null;
-    this.cacheKey = '';
-  }
+/** Lines every 30 degrees, for orientation without visual noise. */
+function graticule(): GeoJSON.MultiLineString {
+  const meridians = Array.from({ length: 13 }, (_, m) =>
+    Array.from({ length: 37 }, (_, i) => [-180 + m * 30, -90 + i * 5]));
+  const parallels = Array.from({ length: 5 }, (_, p) =>
+    Array.from({ length: 73 }, (_, i) => [-180 + i * 5, -60 + p * 30]));
+  return { type: 'MultiLineString', coordinates: [...meridians, ...parallels] };
 }

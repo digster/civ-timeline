@@ -39,27 +39,62 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * Commons rate-limits anonymous clients aggressively. Retry 429/5xx with
  * exponential backoff rather than dropping the civilization on the floor --
  * a transient limit must not silently become "no image exists".
+ *
+ * A busy search cluster is easy to miss: it answers 200 OK with an `error` in
+ * the body and no results, which looks just like finding nothing.
  */
-async function fetchWithBackoff(url: URL, attempts = 5): Promise<Response> {
-  let delay = 1200;
+async function queryWithBackoff(url: URL, attempts = 6): Promise<any> {
+  let delay = 2500;
   for (let i = 0; i < attempts; i++) {
     const res = await fetch(url, { headers: { 'User-Agent': UA } });
-    if (res.ok) return res;
-    if (res.status !== 429 && res.status < 500) {
+    if (res.ok) {
+      const data = await res.json() as any;
+      if (!data?.error) return data;
+      if (!/busy|limit|lag|unavailable/i.test(data.error.code)) {
+        throw new Error(`Commons search failed: ${data.error.code}`);
+      }
+    } else if (res.status !== 429 && res.status < 500) {
       throw new Error(`Commons search failed: ${res.status}`);
     }
     const retryAfter = Number(res.headers.get('retry-after'));
     await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : delay);
     delay *= 2;
   }
-  throw new Error(`Commons search failed after ${attempts} attempts (rate limited)`);
+  throw new Error(`Commons search failed after ${attempts} attempts (busy or rate limited)`);
 }
 
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ' };
+
+/**
+ * Commons returns credits as HTML. Entities are decoded as well as tags removed,
+ * because the page escapes text itself: a stored "&amp;" would be shown as such.
+ */
 function stripHtml(s: string): string {
-  return s.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return s
+    .replace(/<[^>]*>/g, '')
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&(\w+);/g, (whole, name: string) => ENTITIES[name] ?? whole)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
 }
 
-export async function search(query: string, limit = 12): Promise<Candidate[]> {
+/** Commons' own search filter for "CC0 or public domain". */
+const FREE_ONLY = 'haswbstatement:P275=Q6938433|P6216=Q19652';
+
+/**
+ * Public-domain candidates for a query, best match first.
+ *
+ * Most of Commons is CC-BY-SA, so a plain search often has nothing usable in its
+ * first pages. Then ask again for free files only. That is not the first choice
+ * because it relies on structured data, which many older files lack.
+ */
+export async function search(query: string): Promise<Candidate[]> {
+  const plain = await searchOnce(query, 40);
+  return plain.length > 0 ? plain : searchOnce(`${query} ${FREE_ONLY}`, 40);
+}
+
+async function searchOnce(query: string, limit: number): Promise<Candidate[]> {
   const url = new URL(API);
   url.search = new URLSearchParams({
     action: 'query', format: 'json',
@@ -68,12 +103,14 @@ export async function search(query: string, limit = 12): Promise<Candidate[]> {
     prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiurlwidth: '600',
   }).toString();
 
-  const res = await fetchWithBackoff(url);
-  const data = await res.json() as any;
+  const data = await queryWithBackoff(url);
   const pages = data?.query?.pages ?? {};
 
   const out: Candidate[] = [];
-  for (const page of Object.values<any>(pages)) {
+  // The API keys results by page id. Without this sort the "first" result is the
+  // oldest upload rather than the best match.
+  const ranked = Object.values<any>(pages).sort((a, b) => a.index - b.index);
+  for (const page of ranked) {
     const ii = page.imageinfo?.[0];
     if (!ii) continue;
     const em = ii.extmetadata ?? {};

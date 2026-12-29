@@ -11,6 +11,7 @@
  * breathe; dense eras get room to separate. The mapping stays monotonic and
  * exactly invertible, so dragging the scrubber is still frame-accurate.
  */
+import type { Era } from '../data/schema';
 
 export interface TimeSegment {
   /** Inclusive start year (negative = BCE). */
@@ -28,6 +29,9 @@ export const DEFAULT_SEGMENTS: readonly TimeSegment[] = [
   { start: 500, end: 1500, weight: 0.25 },
   { start: 1500, end: 2025, weight: 0.25 },
 ] as const;
+
+/** How long an uninterrupted pass takes at normal speed: a minute per segment. */
+export const SECONDS_PER_PASS = 240;
 
 export class TimeScale {
   readonly segments: readonly TimeSegment[];
@@ -111,11 +115,24 @@ export class TimeScale {
   }
 }
 
-/** Format a year for display: -1200 -> "1200 BCE", 1492 -> "1492 CE". */
+/** How many years pass in `seconds` of normal playback from `year`, or before it if negative. */
+export function yearsOnScreen(scale: TimeScale, year: number, seconds: number): number {
+  return scale.fromFraction(scale.toFraction(year) + seconds / SECONDS_PER_PASS) - year;
+}
+
+/** The era containing `year`. The last era also owns the final year. */
+export function eraAt(eras: readonly Era[], year: number): Era | undefined {
+  return eras.find((e) => year >= e.start && year < e.end)
+    ?? eras.find((e) => year === e.end);
+}
+
+/**
+ * Format a year for display: -1200 -> "1200 BCE", 1492 -> "1492 CE".
+ * Years take no thousands separator, and there is no year zero.
+ */
 export function formatYear(year: number): string {
   const y = Math.round(year);
-  if (y < 0) return `${Math.abs(y).toLocaleString()} BCE`;
-  return `${y.toLocaleString()} CE`;
+  return y < 0 ? `${-y} BCE` : `${Math.max(1, y)} CE`;
 }
 
 /** Compact form for dense axis ticks: -1200 -> "1200BC", 1492 -> "1492". */

@@ -46,7 +46,7 @@ const SUBJECT_REJECT: Record<string, string> = {
   'spain-empire': 'returned a scanned history of the Armada',
   'britain-empire': 'returned a scanned imperial history volume',
   abbasid: 'returned a History of India volume — wrong region entirely',
-  'al-andalus': 'returned a photo of a Madrid beer factory',
+  'al-andalus': 'returned a Madrid beer factory, then a replica of the Alhambra in London',
   indus: 'returned a Kish (Mesopotamia) excavation photo — wrong civilization',
   parthia: 'returned "Mainz0219.jpg", subject unverifiable from metadata',
   maratha: 'returned a colonial landscape print, not a Maratha subject',
@@ -62,20 +62,37 @@ const SUBJECT_REJECT: Record<string, string> = {
   cahokia: 'returned a modern survey map, not an artifact or site photo',
   lapita: 'returned a distribution map captioned in Persian',
   polynesia: 'returned a modern US Navy photograph of a canoe-building event',
+  'dai-viet': 'returned a Dong Son drum, made about a thousand years before Dai Viet; no better candidate found',
+  malacca: 'returned A Famosa, the fortress Portugal built after destroying the sultanate',
+  bangladesh: 'returned press photos of politicians in parliament rather than the building',
+  pala: 'returned a modern painting of the Jain teacher Mahavira, filed under Pala art',
+  sudan: 'returned the Mahdi, who died seventy years before the modern state began',
+  'crusader-states': 'returned an overgrown courtyard of Krak des Chevaliers, unrecognisable as a badge',
+  tanzania: 'returned private snapshots of unnamed people',
+  'mali-empire': 'returned the Catalan Atlas, but its caravan on the Silk Road, not Mansa Musa',
+  'congo-republic': 'returned private snapshots of unnamed people',
+  'burkina-faso': 'returned a page of small colonial-era pictures, unreadable as a badge',
+  yemen: 'returned a photograph of Dar al-Hajar whose author nobody has recorded',
 };
 
 interface Candidate {
   title: string; license: string; licenseName: string;
   artist: string; sourceUrl: string;
+  thumbUrl: string; width: number; height: number;
 }
 
 async function main() {
   const proposal = JSON.parse(await readFile(PROPOSED, 'utf8')) as Record<string, Candidate | null>;
 
-  const pinned: Array<Candidate & { civId: string }> = [];
+  // What is already pinned was looked at by a person and stays, whatever the
+  // search says today. To choose again, delete the entry first.
+  const pinned = JSON.parse(await readFile(PINNED, 'utf8')) as Array<Candidate & { civId: string }>;
+  const decided = new Set(pinned.map((p) => p.civId));
   const skipped: string[] = [];
+  let added = 0;
 
   for (const [civId, candidate] of Object.entries(proposal)) {
+    if (decided.has(civId)) continue;
     if (!candidate) {
       skipped.push(`${civId}: no public-domain candidate found`);
       continue;
@@ -91,11 +108,15 @@ async function main() {
       continue;
     }
     pinned.push({ civId, ...candidate });
+    added++;
   }
 
   await writeFile(PINNED, JSON.stringify(pinned, null, 2) + '\n');
 
-  process.stdout.write(`Pinned ${pinned.length} public-domain images.\n`);
+  process.stdout.write(
+    `Pinned ${added} new public-domain images, ${pinned.length} in all. Look at each one before\n` +
+    `committing: a free licence says nothing about whether the picture is right.\n`,
+  );
   process.stdout.write(`Skipped ${skipped.length} (these keep their SVG emblem):\n`);
   for (const s of skipped) process.stdout.write(`  - ${s}\n`);
 }

@@ -2,15 +2,17 @@
  * Territory layer — the filled areas each civilization occupies.
  *
  * Redrawn every frame. Kept cheap by only considering civilizations alive at
- * the current year (see the loader's interval index): of ~110 civilizations,
- * only 10-25 are ever on screen at once.
+ * the current year (see the loader's interval index): of ~200 civilizations,
+ * only 10-45 are ever on screen at once.
  *
  * Every draw here goes through an explicit `Path2D` rather than the canvas
  * context's implicit current path — see geo/path2d.ts for why that matters.
  */
-import type { Civilization, Ring } from '../../data/schema';
+import { tremble, type CivOverride } from '../../core/eventState';
+import type { Ring } from '../../data/schema';
 import type { MapProjection } from '../../geo/projection';
-import { shapesAt, centroid } from '../../geo/territory';
+import type { SceneItem } from '../../geo/scene';
+import { centroid, type RenderShape } from '../../geo/territory';
 import { rgba, mixHex } from '../palette';
 
 export interface TerritoryStyle {
@@ -27,45 +29,37 @@ export const DEFAULT_TERRITORY_STYLE: TerritoryStyle = {
   lineWidth: 1.4,
 };
 
-/** Per-civilization visual overrides contributed by active events. */
-export interface TerritoryOverride {
-  /** Colour to blend the base fill toward (a conquest bleeding in). */
-  colorMix?: { color: string; t: number };
-  /** Extra opacity multiplier (a collapse fading out). */
-  alphaScale?: number;
-  /** Screen-space jitter phase (a war shaking the frontier). */
-  shake?: number;
-  /** Draw the fill as diagonal hatching (a religious/cultural conversion). */
-  hatch?: number;
-}
-
-export type OverrideMap = Map<string, TerritoryOverride>;
-
-/** Convert a lon/lat ring set into a GeoJSON polygon d3 can path. */
-function toPolygon(rings: Ring[]): GeoJSON.Polygon {
-  return {
-    type: 'Polygon',
-    // GeoJSON requires closed rings; our authored rings are open.
-    coordinates: rings.map((ring) => [...ring, ring[0]]),
-  };
-}
-
 export function drawTerritories(
   ctx: CanvasRenderingContext2D,
   projection: MapProjection,
-  civs: Civilization[],
+  scene: readonly SceneItem[],
   year: number,
-  overrides: OverrideMap,
-  selectedId: string | null,
-  hoveredId: string | null,
+  overrides: ReadonlyMap<string, CivOverride>,
+  focusId: string | null,
+  /** Erases whatever has been painted so far outside the coastline. */
+  clipToLand: () => void,
   style: TerritoryStyle = DEFAULT_TERRITORY_STYLE,
 ): void {
-  const focusId = hoveredId ?? selectedId;
+  // Outlines are loose shapes that spill into the sea, so land powers go first,
+  // are cut to the coast together, and the seafarers are then drawn on top.
+  const paint = (items: readonly SceneItem[]) =>
+    paintScene(ctx, projection, items, year, overrides, focusId, style);
+  paint(scene.filter((item) => !item.civ.maritime));
+  clipToLand();
+  paint(scene.filter((item) => item.civ.maritime));
+}
 
-  for (const civ of civs) {
-    const shapes = shapesAt(civ, year);
-    if (shapes.length === 0) continue;
-
+function paintScene(
+  ctx: CanvasRenderingContext2D,
+  projection: MapProjection,
+  scene: readonly SceneItem[],
+  year: number,
+  overrides: ReadonlyMap<string, CivOverride>,
+  focusId: string | null,
+  style: TerritoryStyle,
+): void {
+  ctx.lineJoin = 'round';
+  for (const { civ, shapes } of scene) {
     const override = overrides.get(civ.id);
     const baseColor = override?.colorMix
       ? mixHex(civ.color, override.colorMix.color, override.colorMix.t)
@@ -75,39 +69,67 @@ export function drawTerritories(
     // clearly without hiding the surrounding political context.
     const focusDim = focusId && focusId !== civ.id ? 0.32 : 1;
 
-    for (const shape of shapes) {
-      const alpha = shape.alpha * (override?.alphaScale ?? 1) * focusDim;
+    const focused = civ.id === focusId;
+    const offset = tremble(year, override?.shake ?? 0);
+    ctx.lineWidth = focused ? style.lineWidth * 1.8 : style.lineWidth;
+
+    for (const group of groupAlike(shapes)) {
+      const alpha = Math.min(1, group.alpha * (override?.alphaScale ?? 1) * focusDim);
       if (alpha <= 0.004) continue;
 
-      ctx.save();
-      applyShapeTransform(ctx, projection, shape.rings, shape.scale, override?.shake ?? 0);
-
-      const path = projection.toPath2D(toPolygon(shape.rings));
-
-      if (override?.hatch) {
-        const vp = projection.currentViewport;
-        fillHatched(ctx, path, baseColor, alpha * style.fillAlpha, override.hatch, vp);
-      } else {
-        ctx.fillStyle = rgba(baseColor, alpha * style.fillAlpha);
-        ctx.fill(path, 'evenodd');
+      let path = projection.outlineOf(group.lands[0]);
+      if (group.lands.length > 1) {
+        path = new Path2D(path);
+        for (let i = 1; i < group.lands.length; i++) path.addPath(projection.outlineOf(group.lands[i]));
       }
 
-      ctx.strokeStyle = rgba(baseColor, alpha * style.strokeAlpha);
-      ctx.lineWidth = civ.id === focusId ? style.lineWidth * 1.8 : style.lineWidth;
-      ctx.lineJoin = 'round';
+      // Most lands just sit there. Saving and restoring the whole canvas state
+      // for each would cost more than painting them.
+      const special = focused || group.scale !== 1 || offset[0] !== 0 || offset[1] !== 0;
+      if (special) {
+        ctx.save();
+        applyShapeTransform(ctx, projection, group.lands[0], group.scale, offset);
+      }
+
+      ctx.fillStyle = baseColor;
+      if (override?.hatch) {
+        fillHatched(ctx, path, alpha * style.fillAlpha, override.hatch, projection.currentViewport);
+      } else {
+        ctx.globalAlpha = alpha * style.fillAlpha;
+        ctx.fill(path);
+      }
 
       // A soft outer glow lifts the territory off the dark ocean; only on the
       // focused civilization, since shadowBlur is expensive per shape.
-      if (civ.id === focusId) {
+      if (focused) {
         ctx.shadowColor = rgba(baseColor, 0.8);
         ctx.shadowBlur = 14;
       }
+      ctx.strokeStyle = baseColor;
+      ctx.globalAlpha = alpha * style.strokeAlpha;
       ctx.stroke(path);
-
-      ctx.restore();
+      if (special) ctx.restore();
     }
   }
+  ctx.globalAlpha = 1;
 }
+
+/**
+ * Combine shapes that are drawn alike. The fill is translucent, so neighbouring
+ * provinces of one state would otherwise show a darker seam where they overlap;
+ * as a single path their union is filled once.
+ */
+function groupAlike(shapes: readonly RenderShape[]): Group[] {
+  const groups: Group[] = [];
+  for (const { rings, alpha, scale } of shapes) {
+    const alike = groups.find((g) => g.alpha === alpha && g.scale === 1 && scale === 1);
+    if (alike) alike.lands.push(rings);
+    else groups.push({ lands: [rings], alpha, scale });
+  }
+  return groups;
+}
+
+interface Group { lands: Ring[][]; alpha: number; scale: number }
 
 /**
  * Scale a shape about its own projected centroid and apply war shake.
@@ -119,21 +141,17 @@ function applyShapeTransform(
   projection: MapProjection,
   rings: Ring[],
   scale: number,
-  shake: number,
+  [dx, dy]: [number, number],
 ): void {
-  const needsScale = Math.abs(scale - 1) > 1e-4;
-  if (!needsScale && shake === 0) return;
-
-  const c = projection.project(centroid(rings));
-  if (!c) return;
-
-  ctx.translate(c[0], c[1]);
-  if (needsScale) ctx.scale(scale, scale);
-  if (shake !== 0) {
-    // Deterministic per-frame offset; random() would strobe distractingly.
-    ctx.translate(Math.sin(shake * 12) * 1.6, Math.cos(shake * 17) * 1.6);
+  if (Math.abs(scale - 1) > 1e-4) {
+    const c = projection.project(centroid(rings));
+    if (c) {
+      ctx.translate(c[0], c[1]);
+      ctx.scale(scale, scale);
+      ctx.translate(-c[0], -c[1]);
+    }
   }
-  ctx.translate(-c[0], -c[1]);
+  ctx.translate(dx, dy);
 }
 
 /**
@@ -144,16 +162,15 @@ function applyShapeTransform(
 function fillHatched(
   ctx: CanvasRenderingContext2D,
   path: Path2D,
-  color: string,
   alpha: number,
   intensity: number,
   viewport: { width: number; height: number },
 ): void {
-  ctx.fillStyle = rgba(color, alpha * 0.6);
-  ctx.fill(path, 'evenodd');
+  ctx.globalAlpha = alpha * 0.6;
+  ctx.fill(path);
 
   ctx.save();
-  ctx.clip(path, 'evenodd');
+  ctx.clip(path);
 
   // Hatch across the CSS-pixel viewport. ctx.canvas.width is in DEVICE pixels
   // and the context is already DPR-scaled, so using it would over-draw by the
@@ -165,29 +182,9 @@ function fillHatched(
     hatch.moveTo(x, 0);
     hatch.lineTo(x + h, h);
   }
-  ctx.strokeStyle = rgba('#ffffff', Math.min(0.5, alpha * intensity));
+  ctx.strokeStyle = '#ffffff';
+  ctx.globalAlpha = Math.min(0.5, alpha * intensity);
   ctx.lineWidth = 1;
   ctx.stroke(hatch);
   ctx.restore();
-}
-
-/** Hit-test: which civilization is under this screen point, if any. */
-export function pickCivilization(
-  ctx: CanvasRenderingContext2D,
-  projection: MapProjection,
-  civs: Civilization[],
-  year: number,
-  px: number,
-  py: number,
-): Civilization | null {
-  // Iterate in reverse so the last-drawn (topmost) territory wins.
-  for (let i = civs.length - 1; i >= 0; i--) {
-    const civ = civs[i];
-    for (const shape of shapesAt(civ, year)) {
-      if (shape.alpha < 0.05) continue;
-      const path = projection.toPath2D(toPolygon(shape.rings));
-      if (ctx.isPointInPath(path, px, py, 'evenodd')) return civ;
-    }
-  }
-  return null;
 }

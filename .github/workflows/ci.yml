@@ -1,0 +1,45 @@
+name: CI
+
+# Runs on every pull request, and as the gate in front of each deploy.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # The dataset tests in particular guard content errors (bad chronology,
+      # inverted ring winding) that would otherwise ship as a silently broken map.
+      - run: npm run typecheck
+      - run: npm test
+
+      # The baked files are committed so the site runs straight after cloning.
+      # Fail if someone edited the sources without rebuilding them.
+      - name: Baked data matches its sources
+        run: |
+          npm run data:emblems
+          npm run data:build
+          git diff --exit-code -- public
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

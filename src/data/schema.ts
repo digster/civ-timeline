@@ -3,7 +3,7 @@
  *
  * These types are used in three places:
  *   1. `data/` authoring sources  — type-checked at author time (catches typos
- *      and chronology mistakes across ~80 civilizations before they ship).
+ *      and chronology mistakes across 199 civilizations before they ship).
  *   2. `scripts/build-data.ts`    — bakes authored sources into public/data.
  *   3. `src/data/loader.ts`       — validates the baked JSON at runtime.
  *
@@ -64,6 +64,17 @@ export interface Keyframe {
   rings: Ring[];
 }
 
+/**
+ * A land held apart from the heartland: a colony or a distant province. It has
+ * dates of its own, because these were won and lost while the state lived on.
+ */
+export interface Holding {
+  name: string;
+  start: number;
+  end: number;
+  territory: Keyframe[];
+}
+
 /** Attribution for a Wikimedia Commons source file. */
 export interface Credit {
   /** Exact Commons file title, e.g. "File:Standard of Ur - War.jpg". */
@@ -106,10 +117,11 @@ export const EVENT_TYPES: readonly EventType[] = [
  * A historical moment rendered as an animation.
  *
  * IMPORTANT — `visualDuration` is a *presentation* value, not history. The full
- * timeline spans ~5,500 years in ~4 minutes of playback, so one year is ~43ms:
- * a battle rendered at its true duration would be a single invisible frame.
- * Events therefore animate over an inflated span so they can be seen. The
- * inspector always shows the true `year`, so nothing misleading is asserted.
+ * timeline spans ~5,500 years in 4 minutes of playback, so a year lasts between
+ * 24 ms (Bronze Age) and 114 ms (today): a battle rendered at its true duration
+ * would be a few invisible frames. Events therefore animate over an inflated
+ * span so they can be seen. The event chip always shows the true `year`, so
+ * nothing misleading is asserted.
  */
 export interface CivEvent {
   id: string;
@@ -145,8 +157,22 @@ export interface Civilization {
   media: Media;
   /** One or two sentences shown in the inspector panel. */
   summary: string;
-  /** Sorted ascending by year. Must contain at least one entry. */
+  /** The heartland. Sorted ascending by year, with at least one entry. */
   territory: Keyframe[];
+  /**
+   * Where the badge sits, if the middle of the heartland belongs to someone else.
+   * Event arrows start and end here too.
+   */
+  seat?: LonLat;
+  /** Lands elsewhere, if it had any. */
+  holdings?: Holding[];
+  /**
+   * True where the territory IS the sea, such as the Polynesian voyaging world.
+   * Everyone else's land is clipped to the coastline.
+   */
+  maritime?: boolean;
+  /** True if the "Major only" filter keeps it. Decided in data/major.ts. */
+  major?: boolean;
 }
 
 /** An age band drawn behind the timeline track. */

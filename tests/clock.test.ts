@@ -1,21 +1,30 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { Clock, advanceYear } from '../src/core/clock';
+import { Clock, linearPace, trackPace } from '../src/core/clock';
+import { TimeScale } from '../src/core/timescale';
 
-describe('advanceYear', () => {
-  it('advances proportionally to elapsed time and speed', () => {
-    expect(advanceYear(0, 1, 25, 1, -3500, 2025).year).toBe(25);
-    expect(advanceYear(0, 1, 25, 2, -3500, 2025).year).toBe(50);
-    expect(advanceYear(0, 0.5, 25, 1, -3500, 2025).year).toBeCloseTo(12.5, 6);
+describe('trackPace', () => {
+  const scale = new TimeScale();
+  const pace = trackPace(scale, 240);
+
+  /**
+   * REGRESSION: playback ran at a fixed number of years per second on an axis
+   * that is not linear in years, so the Bronze Age took 100 seconds to cross and
+   * everything since 1500 took 21, in the same width of track.
+   */
+  it('crosses every quarter of the track in the same time', () => {
+    for (const { start, end } of scale.segments) {
+      let year = start;
+      let seconds = 0;
+      while (year < end - 1e-6) {
+        year = Math.min(end, pace(year, 0.1));
+        seconds += 0.1;
+      }
+      expect(seconds, `${start} to ${end}`).toBeCloseTo(60, 0);
+    }
   });
 
-  it('flags the end of the timeline and clamps to it', () => {
-    const r = advanceYear(2020, 1, 25, 1, -3500, 2025);
-    expect(r.year).toBe(2025);
-    expect(r.ended).toBe(true);
-  });
-
-  it('clamps below the start', () => {
-    expect(advanceYear(-3490, 1, 25, -1, -3500, 2025).year).toBe(-3500);
+  it('stops at the end of the timeline', () => {
+    expect(pace(2024, 60)).toBe(2025);
   });
 });
 
@@ -45,13 +54,13 @@ describe('Clock', () => {
   }
 
   it('starts paused at the timeline start', () => {
-    const c = new Clock({ start: -3500, end: 2025 });
+    const c = new Clock({ start: -3500, end: 2025, pace: linearPace(25) });
     expect(c.year).toBe(-3500);
     expect(c.playing).toBe(false);
   });
 
   it('advances while playing and stops when paused', () => {
-    const c = new Clock({ start: 0, end: 1000, yearsPerSecond: 100 });
+    const c = new Clock({ start: 0, end: 1000, pace: linearPace(100) });
     c.play();
     pump(0);      // first frame only establishes the time origin
     pump(100);    // 0.1s -> 10 years
@@ -64,7 +73,7 @@ describe('Clock', () => {
   });
 
   it('scales advance by speed', () => {
-    const c = new Clock({ start: 0, end: 10000, yearsPerSecond: 100 });
+    const c = new Clock({ start: 0, end: 10000, pace: linearPace(100) });
     c.speed = 4;
     c.play();
     pump(0);
@@ -73,7 +82,7 @@ describe('Clock', () => {
   });
 
   it('clamps a huge frame delta so a backgrounded tab cannot skip centuries', () => {
-    const c = new Clock({ start: 0, end: 100000, yearsPerSecond: 100 });
+    const c = new Clock({ start: 0, end: 100000, pace: linearPace(100) });
     c.play();
     pump(0);
     pump(60_000); // 60s away from the tab
@@ -82,7 +91,7 @@ describe('Clock', () => {
   });
 
   it('stops exactly at the end of the timeline', () => {
-    const c = new Clock({ start: 0, end: 50, yearsPerSecond: 100 });
+    const c = new Clock({ start: 0, end: 50, pace: linearPace(100) });
     c.play();
     pump(0);
     // dt is clamped to 0.1s per frame (10 years here), so step several frames.
@@ -92,7 +101,7 @@ describe('Clock', () => {
   });
 
   it('replays from the start when play is pressed at the end', () => {
-    const c = new Clock({ start: 0, end: 50, yearsPerSecond: 100 });
+    const c = new Clock({ start: 0, end: 50, pace: linearPace(100) });
     c.seek(50);
     c.play();
     expect(c.year).toBe(0);
@@ -100,7 +109,7 @@ describe('Clock', () => {
   });
 
   it('clamps seek to the timeline bounds', () => {
-    const c = new Clock({ start: -3500, end: 2025 });
+    const c = new Clock({ start: -3500, end: 2025, pace: linearPace(25) });
     c.seek(99999);
     expect(c.year).toBe(2025);
     c.seek(-99999);
@@ -108,7 +117,7 @@ describe('Clock', () => {
   });
 
   it('rejects a zero or negative speed', () => {
-    const c = new Clock({ start: 0, end: 100 });
+    const c = new Clock({ start: 0, end: 100, pace: linearPace(25) });
     c.speed = 0;
     expect(c.speed).toBeGreaterThan(0);
     c.speed = -5;
@@ -116,7 +125,7 @@ describe('Clock', () => {
   });
 
   it('notifies subscribers on seek and stops after unsubscribe', () => {
-    const c = new Clock({ start: 0, end: 100 });
+    const c = new Clock({ start: 0, end: 100, pace: linearPace(25) });
     const seen: number[] = [];
     const off = c.subscribe((y) => seen.push(y));
     c.seek(10);
@@ -128,7 +137,7 @@ describe('Clock', () => {
   });
 
   it('does not emit when seeking to the year it is already on', () => {
-    const c = new Clock({ start: 0, end: 100 });
+    const c = new Clock({ start: 0, end: 100, pace: linearPace(25) });
     c.seek(10);
     const spy = vi.fn();
     c.subscribe(spy);
@@ -137,7 +146,7 @@ describe('Clock', () => {
   });
 
   it('reports progress across the timeline', () => {
-    const c = new Clock({ start: 0, end: 100 });
+    const c = new Clock({ start: 0, end: 100, pace: linearPace(25) });
     c.seek(25);
     expect(c.progress).toBeCloseTo(0.25, 6);
   });

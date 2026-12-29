@@ -57,9 +57,11 @@ html, body {
   position: absolute;
   inset: 0;
   bottom: 96px;
-  cursor: grab;
+  /* Pan and pinch belong to the map, not to the page around it. */
+  touch-action: none;
 }
-.stage:active { cursor: grabbing; }
+.stage--zoomed { cursor: grab; }
+.stage--zoomed:active { cursor: grabbing; }
 
 .stage-layer {
   position: absolute;
@@ -70,6 +72,8 @@ html, body {
 .stage-overlay {
   position: absolute;
   inset: 0;
+  /* Zoomed in, badges beyond the edge would lie across the controls. */
+  overflow: clip;
   pointer-events: none;
 }
 
@@ -83,8 +87,8 @@ html, body {
   gap: 3px;
   pointer-events: auto;
   cursor: pointer;
-  will-change: transform, opacity;
-  transition: opacity 160ms ease;
+  will-change: transform, translate, opacity;
+  transition: opacity 160ms ease, translate 220ms ease-out;
 }
 
 .civ-badge__img {
@@ -104,13 +108,33 @@ html, body {
   white-space: nowrap;
   color: var(--ink);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.8);
+  /* Out of the flow, so the badge stays centred on its emblem and the emblem
+     does not jump when the caption comes and goes. */
+  position: absolute;
+  top: calc(100% + 3px);
   max-width: 130px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* A dot shares its spot with whatever crowded it out, so it has to lie on top. */
+.civ-badge--dot { z-index: 1; }
+.civ-badge--focused { z-index: 2; }
+.civ-badge--unnamed .civ-badge__name { display: none; }
 .civ-badge--small .civ-badge__img { width: 24px; height: 24px; }
-.civ-badge--small .civ-badge__name { font-size: 9px; }
+.civ-badge--tiny { z-index: 1; }
+.civ-badge--tiny .civ-badge__img { width: 16px; height: 16px; border-width: 1.5px; }
+
+/* No room for a picture: a dot in the civilization's colour. The image element
+   stays, pushed out of its own frame, so it is ready when space opens up. */
+.civ-badge--dot .civ-badge__img {
+  width: 10px; height: 10px;
+  border-width: 1px;
+  border-color: rgba(4, 8, 16, 0.85);
+  background: currentColor;
+  object-fit: none;
+  object-position: -999px 0;
+}
 
 /* ---------- HUD ---------- */
 
@@ -119,7 +143,7 @@ html, body {
   top: 0; left: 0; right: 0;
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
+  gap: 10px;
   padding: 18px 20px;
   pointer-events: none;
 }
@@ -158,7 +182,30 @@ html, body {
   backdrop-filter: blur(8px);
   transition: color 140ms ease, border-color 140ms ease;
 }
+/* Pushes the buttons together on the right, away from the year. */
+.year-readout { margin-right: auto; }
+.legend-toggle {
+  display: none;
+  width: auto;
+  padding: 0 12px;
+  border-radius: 17px;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
 .icon-button:hover { color: var(--ink); border-color: var(--accent); }
+
+.zoom {
+  position: absolute;
+  right: 20px;
+  bottom: 126px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.zoom .icon-button { font-size: 19px; line-height: 1; }
+.icon-button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 
 /* ---------- Legend ---------- */
 
@@ -174,6 +221,7 @@ html, body {
 }
 
 .legend {
+  --filter-height: 28px;
   position: absolute;
   top: 76px;
   left: 20px;
@@ -188,6 +236,93 @@ html, body {
   scrollbar-width: thin;
   scrollbar-color: var(--panel-border) transparent;
 }
+
+/* The list goes on below: fade its edge rather than cut a row in half. */
+.legend--more {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
+}
+.legend__end { height: 1px; flex-shrink: 0; }
+
+.legend__region {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.legend__region[hidden] { display: none; }
+
+.legend__filter {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  height: var(--filter-height);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 7px;
+  background: var(--legend-bg, #050a13);
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* A checkbox drawn as a switch. The knob moves as well as the colour changing, so
+   the state does not depend on telling colours apart. */
+.switch {
+  appearance: none;
+  flex-shrink: 0;
+  width: 30px;
+  height: 17px;
+  margin: 0;
+  border: 1px solid var(--ink-dim);
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.switch::before {
+  content: '';
+  display: block;
+  width: 11px;
+  height: 11px;
+  margin: 2px;
+  border-radius: 50%;
+  background: var(--ink-dim);
+  transition: transform 140ms ease, background 140ms ease;
+}
+.switch:checked { background: var(--accent); border-color: var(--accent); }
+.switch:checked::before { background: #06101f; transform: translateX(13px); }
+.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.legend__heading {
+  position: sticky;
+  /* Under the filter, which is stuck there already. */
+  top: var(--filter-height);
+  z-index: 1;
+  margin: 0;
+  padding-top: 4px;
+  background: var(--legend-bg, #050a13);
+}
+.legend__zoom {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-dim);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.legend__zoom:hover { background: var(--panel); color: var(--ink); }
+.legend__count { font-variant-numeric: tabular-nums; }
 
 .legend__item {
   display: flex;
@@ -238,7 +373,9 @@ html, body {
   box-shadow: var(--shadow);
   font-size: 13px;
   line-height: 1.55;
+  pointer-events: none;
 }
+.inspector--pinned { pointer-events: auto; }
 
 .inspector__head {
   display: flex;
@@ -291,7 +428,7 @@ html, body {
 .event-banner {
   position: absolute;
   left: 50%;
-  bottom: 118px;
+  bottom: 126px;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -387,12 +524,11 @@ html, body {
   background: rgba(255, 255, 255, 0.045);
   border: 1px solid var(--panel-border);
   cursor: pointer;
-  overflow: hidden;
   /* Prevent the browser from claiming horizontal drags for page gestures. */
   touch-action: none;
 }
 
-.timeline__eras { position: absolute; inset: 0; }
+.timeline__eras { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
 
 .timeline__era {
   position: absolute;
@@ -430,10 +566,27 @@ html, body {
   position: absolute;
   top: 50%;
   width: 3px; height: 3px;
-  margin-top: -1px;
+  margin: -1.5px 0 0 -1.5px;
   border-radius: 50%;
   background: var(--ink-dim);
   opacity: 0.5;
+  transition: transform 110ms ease, opacity 110ms ease;
+}
+.timeline__event--active { transform: scale(2.4); opacity: 1; background: var(--ink); }
+
+.timeline__tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  width: max-content;
+  max-width: min(420px, 100%);
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  line-height: 1.45;
+  pointer-events: none;
 }
 
 .timeline__progress {
@@ -442,6 +595,7 @@ html, body {
   width: 0;
   background: linear-gradient(to right, rgba(110, 168, 255, 0.06), rgba(110, 168, 255, 0.2));
   border-right: 1.5px solid var(--accent);
+  border-radius: 7px 0 0 7px;
   pointer-events: none;
 }
 
@@ -467,6 +621,7 @@ html, body {
 /* ---------- Credits ---------- */
 
 .credits {
+  display: none;
   position: absolute;
   top: 76px; right: 20px;
   width: 330px;
@@ -483,6 +638,7 @@ html, body {
   color: var(--ink-dim);
   z-index: 5;
 }
+.credits--open { display: block; }
 .credits h2 { font-size: 14px; color: var(--ink); margin: 0 0 8px; }
 .credits h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink); margin: 14px 0 6px; }
 .credits p { margin: 0 0 8px; }
@@ -528,10 +684,82 @@ html, body {
 /* ---------- Responsive ---------- */
 
 @media (max-width: 860px) {
-  .legend { display: none; }
-  .inspector, .credits { width: calc(100vw - 40px); max-width: 320px; }
+  .hud--top { padding: 14px 14px; }
   .year-readout__value { font-size: 22px; }
-  .stage { bottom: 88px; }
+
+  /* The list would cover the map, so it opens on request. */
+  .legend-toggle { display: flex; }
+  .legend { display: none; }
+  .legend--open {
+    display: flex;
+    top: 66px; left: 14px; right: 14px;
+    width: auto;
+    /* From the header down to the controls. */
+    max-height: calc(100dvh - 66px - 104px);
+    padding: 10px;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    background: rgba(10, 16, 28, 0.96);
+    box-shadow: var(--shadow);
+    z-index: 4;
+  }
+  .legend--open::before { content: none; }
+  /* Here the list is a panel with the map behind it, so fade to the panel's own
+     colour. The negative margin keeps this from adding to the scroll height. */
+  .legend--more { mask-image: none; }
+  .legend--more::after {
+    content: '';
+    position: sticky;
+    bottom: -10px;
+    flex-shrink: 0;
+    height: 44px;
+    margin-top: -44px;
+    /* Over the headings, which are lifted above the rows. */
+    z-index: 3;
+    background: linear-gradient(to top, #0a101c 25%, transparent);
+    pointer-events: none;
+  }
+  .legend__region {
+    display: grid;
+    /* One column on a phone held upright, several on its side. */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  }
+  .legend--open { --filter-height: 44px; --legend-bg: #0a101c; }
+  .legend__filter { font-size: 14px; }
+  .switch { width: 40px; height: 24px; border-radius: 12px; }
+  .switch::before { width: 16px; height: 16px; margin: 3px; }
+  .switch:checked::before { transform: translateX(16px); }
+  .legend__heading { grid-column: 1 / -1; }
+  .legend__zoom { padding: 9px 8px; font-size: 11px; }
+  .legend__item { padding: 9px 8px; font-size: 13.5px; }
+
+  /* Keep in step with COMPACT_SCALE in labels.ts */
+  .civ-badge__img { width: 26px; height: 26px; }
+  .civ-badge--small .civ-badge__img { width: 18px; height: 18px; }
+  .civ-badge--tiny .civ-badge__img { width: 12px; height: 12px; border-width: 1px; }
+  .civ-badge--dot .civ-badge__img { width: 8px; height: 8px; }
+
+  .inspector, .credits { left: 14px; right: 14px; width: auto; }
+}
+
+/* Too narrow for the timeline to share a row with the buttons. */
+@media (max-width: 620px) {
+  .controls { padding: 10px 14px 14px; }
+  .controls__row { flex-wrap: wrap; gap: 10px 12px; }
+  .timeline { flex-basis: 100%; }
+  .stage { bottom: 130px; }
+  /* The sheet with the details comes up from the bottom here. */
+  .zoom { top: 68px; bottom: auto; right: 14px; }
+  .legend--open { max-height: calc(100dvh - 66px - 138px); }
+  .event-banner { bottom: 142px; width: calc(100vw - 28px); }
+  /* A chip per event would fill the screen; the newest is the one animating. */
+  .event-chip:nth-child(n + 2) { display: none; }
+  .inspector { top: auto; bottom: 196px; padding: 14px; }
+}
+
+/* Laptops with toolbars open, small windows: fit more of the list. */
+@media (max-height: 720px) and (min-width: 861px) {
+  .legend__item { padding-block: 1px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

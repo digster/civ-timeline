@@ -2,7 +2,7 @@
  *  valley is a thread of green through desert, and drawing Egypt as a fat blob
  *  would badly misrepresent how this civilization actually occupied space. */
 import type { CivSource } from '../types';
-import { growing } from '../geometry';
+import { growing, outlines } from '../geometry';
 
 export const egyptNile: CivSource[] = [
   {
@@ -61,5 +61,12 @@ export const egyptNile: CivSource[] = [
       { year: 600, rx: 3.6, ry: 3.0 },
       { year: 940, rx: 2.2, ry: 2.0 },
     ], { seed: 181, rotate: 20 }),
+  },
+  {
+    id: 'egypt-late', name: 'Late Egypt', region: 'egypt-nile', start: -1069, end: -332,
+    summary: 'Divided and reunited under Libyan, Nubian and Egyptian kings, conquered by Assyria and twice by Persia, it went on building temples in the old style until Alexander arrived in 332 BCE.',
+    territory: outlines(
+      [-1069, 31.2, 27.6, 1.6, 4.4], [-650, 31.2, 27.2, 2.0, 5.4], [-332, 31.2, 27.4, 1.8, 5.0],
+    ),
   },
 ];

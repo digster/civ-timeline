@@ -1,6 +1,7 @@
 /** China, Korea and Japan. */
 import type { CivSource } from '../types';
-import { growing } from '../geometry';
+import { blob, growing, holding, kf, outlines } from '../geometry';
+import { LANDS } from '../lands';
 
 export const eastAsia: CivSource[] = [
   {
@@ -99,13 +100,55 @@ export const eastAsia: CivSource[] = [
     ], { seed: 581, irregularity: 0.2 }),
   },
   {
-    id: 'japan', name: 'Japan', region: 'east-asia', start: 250, end: 1868,
-    summary: 'From the Yamato court through Heian courtly culture to seven centuries of samurai rule, ending with two and a half centuries of deliberate isolation.',
-    territory: growing(137.0, 36.0, [
-      { year: 250, rx: 2.5, ry: 2.5 },
-      { year: 800, rx: 4.5, ry: 4.5 },
-      { year: 1600, rx: 5.5, ry: 5.5 },
-      { year: 1868, rx: 5.5, ry: 5.5 },
-    ], { seed: 591, rotate: 40, irregularity: 0.3 }),
+    id: 'japan', name: 'Japan', region: 'east-asia', start: 250, end: 2025,
+    summary: 'From the Yamato court through Heian courtly culture to seven centuries of samurai rule and two and a half of deliberate isolation, ended by the Meiji era’s rush to industry and empire.',
+    // The islands run south-west to north-east, and were gathered in that order.
+    territory: [
+      kf(250, blob(134.0, 34.5, 3.6, 1.8, { seed: 591, rotate: 10 })),
+      kf(800, blob(135.8, 35.4, 2.6, 6.6, { seed: 591, rotate: -52 })),
+      kf(1600, blob(136.5, 36.2, 2.8, 7.4, { seed: 591, rotate: -48 })),
+      kf(1870, blob(137.8, 38.0, 3.2, 9.4, { seed: 591, rotate: -42 })),
+      kf(2025, blob(137.8, 38.0, 3.2, 9.4, { seed: 591, rotate: -42 })),
+    ],
+    holdings: [
+      holding('Taiwan', 1895, 1945, [1895, ...LANDS.taiwan]),
+      holding('Korea', 1910, 1945, [1910, ...LANDS.korea]),
+      holding('Manchuria', 1932, 1945, [1932, ...LANDS.manchuria]),
+      holding('Occupied China', 1937, 1945, [1937, 116.5, 38.5, 3.0, 2.6], [1940, 116.0, 33.5, 4.6, 7.5]),
+      holding('Occupied Indochina', 1940, 1945, [1940, ...LANDS.indochina]),
+      holding('Occupied Burma', 1942, 1945, [1942, ...LANDS.burma]),
+      holding('Occupied Philippines', 1942, 1945, [1942, ...LANDS.philippines]),
+      holding('Occupied Sumatra', 1942, 1945, [1942, ...LANDS.sumatra]),
+      holding('Occupied Java', 1942, 1945, [1942, ...LANDS.java]),
+      holding('Occupied Borneo', 1942, 1945, [1942, ...LANDS.borneo]),
+    ],
+  },
+  {
+    id: 'three-kingdoms', name: 'Three Kingdoms & Jin', region: 'east-asia', start: 220, end: 420,
+    summary: 'Han China split between Wei, Shu and Wu, an age of warlords and strategists retold in China’s best-loved historical novel. The Jin dynasty reunited it in 280, then lost the north to invaders.',
+    territory: outlines(
+      [220, 111, 33, 11.5, 8.0], [300, 111, 33.3, 12.5, 8.4], [320, 113.5, 28.5, 9.0, 5.6],
+      [420, 113.5, 28.5, 9.0, 5.6],
+    ),
+  },
+  {
+    id: 'northern-southern', name: 'Northern & Southern Dynasties', region: 'east-asia', start: 386, end: 589,
+    summary: 'Dynasties of nomad descent ruled the north while Chinese courts held the south. Buddhism flourished under both, and carved the great cave temples of Yungang and Longmen.',
+    territory: outlines(
+      [386, 112.5, 39.5, 4.0, 2.4], [425, 112, 35.0, 10.0, 6.0], [440, 111.5, 32.5, 12.0, 9.0],
+    ),
+  },
+  {
+    id: 'sui', name: 'Sui Dynasty', region: 'east-asia', start: 581, end: 618,
+    summary: 'It reunited China after almost three centuries, dug the Grand Canal, and wore itself out within two generations. The Tang inherited the result.',
+    territory: outlines([581, 110, 35, 8.0, 4.6], [590, 110.5, 32.5, 12.5, 9.0]),
+  },
+  {
+    id: 'jin-jurchen', name: 'Jurchen Jin Dynasty', region: 'east-asia', start: 1115, end: 1234,
+    summary: 'Jurchens from the forests of Manchuria who overthrew the Liao and then, in 1127, drove the Song court out of northern China. The Mongols destroyed them in turn.',
+    territory: outlines(
+      [1115, 126, 45.5, 3.0, 3.0], [1130, 117, 40.5, 9.0, 8.0], [1215, 113.5, 36.0, 6.0, 4.0],
+      [1234, 113.5, 34.5, 4.5, 3.0],
+    ),
   },
 ];

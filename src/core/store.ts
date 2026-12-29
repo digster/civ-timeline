@@ -22,6 +22,8 @@ export interface ViewState {
   selectedId: string | null;
   /** Civilization id under the pointer, or null. */
   hoveredId: string | null;
+  /** Leave out all but the major civilizations. */
+  majorOnly: boolean;
   /** When non-empty, only these regions render. */
   regionFilter: Set<string>;
   camera: Camera;
@@ -71,6 +73,7 @@ export function createViewStore(): Store<ViewState> {
   return new Store<ViewState>({
     selectedId: null,
     hoveredId: null,
+    majorOnly: false,
     regionFilter: new Set<string>(),
     camera: { scale: 1, x: 0, y: 0 },
     showCredits: false,

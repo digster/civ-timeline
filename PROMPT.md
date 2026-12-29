@@ -22,3 +22,27 @@ Clarifications given:
 Implemented in full: scaffold, basemap, dataset (110 civilizations / 73 events),
 territory morphing, event choreography, timeline UI, media pipeline, tests,
 docs, and the GitHub Pages workflow.
+
+## 2026-12-29 — Improvement analysis
+
+- do an in-depth analysis for any improvements.
+
+## 2026-12-29 — Implement the analysis findings
+
+- work on everything one after the other.
+
+## 2026-12-29 — Finish the open items
+
+- work on the things in still open. (The thin map after 1900, and similar colours on civilizations that share the map.)
+
+## 2026-12-29 — Judge the remaining blanks
+
+- see if there is anything worth solving for from the still blank section. (Countries below the threshold, Germany 1806–1871, emblems instead of photos.)
+
+## 2026-12-29 — Work on what is left
+
+- work on the things from what's left. (Norway, Finland, Peru and Chile blank today; the medieval Balkans; Europe a cluster of dots around 1500, above all on a phone; the 50-row list on a short screen; playback on a low-end phone.)
+
+## 2026-12-29 — Filter for major civilizations
+
+- Also add a filter to not show the non major civilizations.
