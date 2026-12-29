@@ -46,7 +46,7 @@ const SUBJECT_REJECT: Record<string, string> = {
   'spain-empire': 'returned a scanned history of the Armada',
   'britain-empire': 'returned a scanned imperial history volume',
   abbasid: 'returned a History of India volume — wrong region entirely',
-  'al-andalus': 'returned a photo of a Madrid beer factory',
+  'al-andalus': 'returned a Madrid beer factory, then a replica of the Alhambra in London',
   indus: 'returned a Kish (Mesopotamia) excavation photo — wrong civilization',
   parthia: 'returned "Mainz0219.jpg", subject unverifiable from metadata',
   maratha: 'returned a colonial landscape print, not a Maratha subject',
@@ -69,6 +69,10 @@ const SUBJECT_REJECT: Record<string, string> = {
   sudan: 'returned the Mahdi, who died seventy years before the modern state began',
   'crusader-states': 'returned an overgrown courtyard of Krak des Chevaliers, unrecognisable as a badge',
   tanzania: 'returned private snapshots of unnamed people',
+  'mali-empire': 'returned the Catalan Atlas, but its caravan on the Silk Road, not Mansa Musa',
+  'congo-republic': 'returned private snapshots of unnamed people',
+  'burkina-faso': 'returned a page of small colonial-era pictures, unreadable as a badge',
+  yemen: 'returned a photograph of Dar al-Hajar whose author nobody has recorded',
 };
 
 interface Candidate {

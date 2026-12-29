@@ -166,4 +166,27 @@ export const MEDIA_QUERIES: Record<string, string> = {
   turkmen: 'Aq Qoyunlu',
   harsha: 'Nalanda ruins',
   khazar: 'Khazar Saltovo-Mayaki', mutapa: 'Mutapa Zimbabwe gold',
+
+  // The medieval Balkans, Norway and the western steppe
+  avars: 'Nagyszentmiklós treasure', cumans: 'Kipchak stone statue balbal',
+  'bulgaria-first': 'Madara Rider', 'bulgaria-second': 'Boyana Church',
+  serbia: 'Studenica monastery', romania: 'Voroneț monastery fresco',
+  'norway-medieval': 'Borgund stave church',
+
+  // Countries that qualify by land. Landscapes and old buildings rather than
+  // recent monuments, whose architects still hold rights in many countries.
+  peru: 'Machu Picchu Bingham 1912', chile: 'Palacio de La Moneda Santiago',
+  bolivia: 'Plaza Murillo La Paz', venezuela: 'Angel Falls', paraguay: 'Palacio de los López',
+  norway: 'Geirangerfjord', finland: 'Helsinki Cathedral', 'poland-republic': 'Royal Castle Warsaw',
+  ukraine: 'Khotyn Fortress', oman: 'Nakhal Fort', yemen: 'Dar al-Hajar', iraq: 'Marsh Arabs mudhif',
+  uzbekistan: 'Registan Samarkand Prokudin-Gorskii', turkmenistan: 'Akhal-Teke horse',
+  malaysia: 'Petronas Towers', 'new-zealand': 'Aoraki Mount Cook',
+  'papua-new-guinea': 'Abelam ceremonial house', mali: 'Great Mosque of Djenné',
+  niger: 'Agadez mosque minaret', chad: 'Ennedi plateau', mauritania: 'Chinguetti mosque',
+  'burkina-faso': 'Bobo-Dioulasso mosque', 'ivory-coast': 'Baule mask',
+  cameroon: 'Bamum throne beadwork', 'central-african-republic': 'Dzanga-Sangha elephants',
+  'congo-republic': 'Teke mask', 'madagascar-republic': 'Avenue of the Baobabs',
+  somalia: 'Laas Geel rock art', zambia: 'Victoria Falls', zimbabwe: 'Zimbabwe Bird soapstone',
+  botswana: 'Okavango Delta', angola: 'Kalandula Falls', mozambique: 'Island of Mozambique fort',
+  namibia: 'Sossusvlei dunes', 'south-sudan': 'Dinka corset beads',
 };
