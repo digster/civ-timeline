@@ -16,7 +16,7 @@ src/             the application
 ```
 
 Content is **authored in TypeScript, baked into JSON**. Authoring in TS means
-the type checker catches mistakes across 146 civilizations before they ship;
+the type checker catches mistakes across 199 civilizations before they ship;
 baking to JSON means the browser parses one static file with no build-time
 coupling. The same validator (`src/data/loader.ts`) runs in both places, so a
 content error fails the build rather than the page.
@@ -174,7 +174,7 @@ CI fails if `public/` does not match what the sources bake to, so commit both.
 
 The validator rejects events that would draw nothing: an actor who is not alive in
 that year, a war, conquest or journey with only one end, or an animation that runs
-past the end of the timeline. Each would be invisible among 83 events, so they are
+past the end of the timeline. Each would be invisible among 106 events, so they are
 authoring errors rather than silent no-ops.
 
 Territories are clipped to the coastline, so outlines may spill generously into
@@ -190,7 +190,11 @@ outline's final position, their borders match exactly.
 
 States that arose after 1776 live in `data/civilizations/modern-states.ts`, whatever
 their region. Which ones is decided by the rule at the top of that file, not by
-taste: to add one, change the rule, or have it carry on from a state already shown.
+taste: to add one, change the rule.
+
+For earlier periods, `tests/dataset.test.ts` lists heartlands that must never go dark
+for more than 120 years. A gap there usually means a missing state, or a missing
+province of one that exists: Rome once lacked Egypt, and the Mongols lacked Persia.
 If a badge would sit on top of a more deserving neighbour, give the entry a `seat`.
 
 ### Colours

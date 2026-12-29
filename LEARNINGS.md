@@ -132,3 +132,10 @@ things must be told apart, optimise for the pairs that actually meet, and measur
 CI compares the committed dataset with a fresh bake. Any search or sort in the bake
 needs a margin on its comparisons, or a cosine that differs in its last digit between
 a Mac and Linux can flip a tie and fail the check.
+
+## Look for blanks by measuring, not by reading the list
+
+A list of 146 civilizations looks complete. Asking instead "is anyone drawn at Delhi,
+year by year?" showed it empty from 550 to 1225, and Rome from 1075 to 1875. When
+judging coverage, sample the output at places that matter; the missing entries are by
+definition not in the list you are reading.

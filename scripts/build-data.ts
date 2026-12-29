@@ -4,7 +4,7 @@
  * Three things happen on the way (see scripts/bake.ts) that authors should
  * never do by hand:
  *   1. COLOUR assignment, so that relatives look related, neighbours look
- *      different, and nobody has to pick 146 hex values.
+ *      different, and nobody has to pick 199 hex values.
  *   2. MEDIA resolution, from the pinned Commons manifest, falling back to an
  *      SVG emblem when no public-domain photo was found for that civilization.
  *   3. QUANTIZATION of coordinates to 2 decimals (~1 km), which is far finer

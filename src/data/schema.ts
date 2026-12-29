@@ -3,7 +3,7 @@
  *
  * These types are used in three places:
  *   1. `data/` authoring sources  — type-checked at author time (catches typos
- *      and chronology mistakes across 146 civilizations before they ship).
+ *      and chronology mistakes across 199 civilizations before they ship).
  *   2. `scripts/build-data.ts`    — bakes authored sources into public/data.
  *   3. `src/data/loader.ts`       — validates the baked JSON at runtime.
  *

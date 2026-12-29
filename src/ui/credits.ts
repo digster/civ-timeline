@@ -20,8 +20,9 @@ export function renderCredits(el: HTMLElement, dataset: Dataset): void {
 
     <h3>Who is shown today</h3>
     <p>Today’s map shows every country with at least 50 million people or 1% of the
-       world’s land, by World Bank figures, plus a few that carry on from an older
-       state shown here. Smaller countries are left out for legibility, not importance.
+       world’s land, by World Bank figures, plus states shown without a break since
+       before 1800, both Koreas, and living peoples such as the Māori. Smaller
+       countries are left out for legibility, not importance.
        Outlines show who governed a place, not who claims it.</p>
 
     <h3>Basemap</h3>

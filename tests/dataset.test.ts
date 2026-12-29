@@ -1,6 +1,6 @@
 /**
  * Guards the authored dataset itself. These are content tests, not code tests:
- * with 146 civilizations and 83 events, an authoring slip is far more likely
+ * with 199 civilizations and 106 events, an authoring slip is far more likely
  * than a logic slip, and most such slips fail silently at render time.
  */
 import { describe, it, expect } from 'vitest';
