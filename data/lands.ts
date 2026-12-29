@@ -28,6 +28,22 @@ export const LANDS = {
   southAfrica: land(24.6, -29.3, 6.8, 5.0),
   southWestAfrica: land(17.5, -22.3, 4.0, 5.2),
 
+  mali: land(-3.0, 17.5, 6.0, 5.5),
+  niger: land(9.2, 17.4, 6.6, 4.9, 20),
+  chad: land(18.6, 15.4, 4.6, 7.3),
+  mauritania: land(-10.3, 20.6, 5.0, 5.4),
+  burkinaFaso: land(-1.6, 12.3, 2.9, 2.3),
+  ivoryCoast: land(-5.6, 7.6, 2.9, 2.9),
+  cameroon: land(12.6, 5.7, 2.5, 5.0, -12),
+  centralAfrica: land(20.7, 6.7, 6.0, 2.7),
+  congoRepublic: land(15.2, -0.8, 2.2, 3.9, -25),
+  angola: land(17.6, -12.3, 5.6, 5.7),
+  zambia: land(27.8, -13.5, 5.6, 3.4),
+  zimbabwe: land(29.8, -19.0, 3.4, 2.9),
+  botswana: land(23.8, -22.2, 3.9, 3.7),
+  mozambique: land(36.5, -18.0, 2.8, 7.5, -25),
+  madagascar: land(46.8, -19.2, 2.2, 7.0, -18),
+
   // Americas
   alaska: land(-153.0, 63.5, 7.0, 5.0),
   canada: land(-97.0, 60.5, 19.5, 11.5),
@@ -43,6 +59,9 @@ export const LANDS = {
   pakistan: land(69.3, 30.2, 6.9, 3.3, 45),
   bangladesh: land(90.2, 23.9, 1.7, 2.3),
   burma: land(96.2, 20.5, 3.0, 7.0),
+  iraq: land(43.8, 33.2, 3.6, 3.4),
+  malaya: land(102.3, 4.0, 1.4, 2.8, 25),
+  northBorneo: land(114.6, 4.2, 4.0, 1.6, 38),
   indochina: land(105.0, 16.0, 3.4, 6.2),
   vietnam: land(106.6, 16.0, 2.0, 7.8, 6),
   philippines: land(122.5, 12.5, 3.2, 6.2),
@@ -64,5 +83,7 @@ export const LANDS = {
   greenland: land(-41.0, 72.0, 7.5, 11.5),
 
   // Oceania
+  papua: land(144.2, -6.4, 4.0, 3.0),
+  newZealand: land(172.6, -41.2, 3.0, 7.5, -38),
   australia: land(134.0, -26.5, 19.0, 15.0),
 };

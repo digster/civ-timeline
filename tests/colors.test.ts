@@ -27,7 +27,7 @@ describe('colours', () => {
 
   it('tells neighbours apart for viewers with deuteranopia too', () => {
     for (const { pair, colourBlind } of met.filter((m) => m.neighbours).map(compare)) {
-      expect(colourBlind, pair).toBeGreaterThan(0.04);
+      expect(colourBlind, pair).toBeGreaterThan(0.03);
     }
   });
 

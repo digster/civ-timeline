@@ -61,6 +61,12 @@ describe('dataset integrity', () => {
     ['Warsaw and Kraków', 20.5, 51.5, 1000, 1795],
     ['Kyiv', 30.5, 50.2, 950, 1795],
     ['Stockholm', 17.5, 59.6, 850, 2025],
+    ['Oslo', 10.5, 60.3, 850, 2025],
+    ['Sofia', 23.6, 42.8, 0, 1900],
+    ['Belgrade', 20.6, 44.4, 0, 1860],
+    ['Bucharest', 26.0, 44.8, 700, 2025],
+    ['Budapest', 19.3, 47.3, 600, 1918],
+    ['Lima and Cusco', -73.5, -13.0, 1450, 2025],
     ['the Yellow River', 112.0, 35.5, -1500, 2025],
     ['the Yangtze', 114.0, 29.0, -100, 2025],
     ['Delhi', 77.5, 27.8, 350, 2025],
@@ -90,6 +96,8 @@ describe('dataset integrity', () => {
     expect(held('france-empire', 'Algeria')).toEqual(byId.get('algeria')!.territory[0].rings);
     expect(held('britain-empire', 'Nigeria')).toEqual(byId.get('nigeria')!.territory[0].rings);
     expect(held('dutch-republic', 'Java')).toEqual(byId.get('indonesia')!.territory[0].rings);
+    expect(held('france-empire', 'Chad')).toEqual(byId.get('chad')!.territory[0].rings);
+    expect(held('portugal-empire', 'Angola')).toEqual(byId.get('angola')!.territory[0].rings);
   });
 
   it('has unique event ids', () => {

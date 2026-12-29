@@ -42,8 +42,8 @@ const FAMILY_HUE: Record<Region, number> = {
 
 /** How far a shade may stray from its family's hue, in degrees. */
 const FAMILY_SPREAD = 21;
-/** Europe packs some fifteen neighbours together around 1500 and needs more room. */
-const WIDER_SPREAD: Partial<Record<Region, number>> = { europe: 35 };
+/** Families with many neighbours at once need more room, Europe above all. */
+const WIDER_SPREAD: Partial<Record<Region, number>> = { europe: 56, africa: 28, steppe: 28 };
 
 /** The differences to aim for, in OKLab units; 0.02 is about just noticeable. */
 const APART = { neighbours: 0.1, neighboursColourBlind: 0.05, others: 0.055 };
@@ -204,7 +204,7 @@ function clash(x: Shade, y: Shade, neighbours: boolean): number {
 
 /** A colour for each civilization, by id. */
 export function assignColours(civs: readonly CivSource[]): Map<string, string> {
-  // Number every shade of every region, and work out all the clashes up front:
+  // Number every shade, region by region, and work out all the clashes up front:
   // the search below asks for the same ones many millions of times.
   const shades: Shade[] = [];
   const palettes = new Map<Region, number[]>();
@@ -215,8 +215,8 @@ export function assignColours(civs: readonly CivSource[]): Map<string, string> {
     shades.push(...added);
   }
   const size = shades.length;
-  const near = new Float64Array(size * size);
-  const far = new Float64Array(size * size);
+  const near = new Float32Array(size * size);
+  const far = new Float32Array(size * size);
   for (let x = 0; x < size; x++) {
     for (let y = 0; y <= x; y++) {
       near[x * size + y] = near[y * size + x] = clash(shades[x], shades[y], true);
@@ -225,27 +225,29 @@ export function assignColours(civs: readonly CivSource[]): Map<string, string> {
   }
 
   const options = civs.map((c) => palettes.get(c.region)!);
-  const meets: Meeting[][] = civs.map(() => []);
+  const beside: number[][] = civs.map(() => []);
+  const elsewhere: number[][] = civs.map(() => []);
   for (const { a, b, neighbours } of encounters(civs)) {
-    const table = neighbours ? near : far;
-    meets[a].push({ other: b, neighbours, table });
-    meets[b].push({ other: a, neighbours, table });
+    const list = neighbours ? beside : elsewhere;
+    list[a].push(b);
+    list[b].push(a);
   }
-  // Neighbours clash hardest, so asking them first rules a shade out soonest.
-  for (const m of meets) m.sort((x, y) => Number(y.neighbours) - Number(x.neighbours));
+  const meets = civs.map((_, i): Meetings => ({
+    neighbours: Int32Array.from(beside[i]), others: Int32Array.from(elsewhere[i]),
+  }));
 
   // The most crowded choose first, having the least room to manoeuvre. Then
   // everyone reconsiders in turn until nobody can do better alone. That can get
   // stuck short of the best answer, so try many running orders and keep the
   // assignment with the least clashing overall.
-  const crowding = meets.map((m) => m.filter((x) => x.neighbours).length);
-  const order = civs.map((_, i) => i).sort((i, j) => crowding[j] - crowding[i] || i - j);
+  const order = civs.map((_, i) => i)
+    .sort((i, j) => beside[j].length - beside[i].length || i - j);
   const straying = shades.map((shade) => shade.stray * 1e-6);
   let best: number[] = [];
   let lowest = Infinity;
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const running = attempt === 0 ? order : shuffled(order, attempt);
-    const settled = settle(running, options, meets, straying);
+    const settled = settle(running, options, meets, { near, far, straying });
     if (settled.cost < lowest - MARGIN) [best, lowest] = [settled.chosen, settled.cost];
   }
   return new Map(civs.map((c, i) => [c.id, shades[best[i]].hex]));
@@ -272,50 +274,67 @@ function shuffled(items: readonly number[], seed: number): number[] {
  */
 const MARGIN = 1e-9;
 
-interface Meeting {
-  other: number;
-  neighbours: boolean;
-  /** Clash between any two shades for a pair that meets like this. */
-  table: Float64Array;
-}
+/** Everyone a civilization shares the map with. */
+interface Meetings { neighbours: Int32Array; others: Int32Array }
+
+/** Clash between any two shades, for neighbours and for others. */
+interface Clashes { near: Float32Array; far: Float32Array; straying: number[] }
 
 /**
  * Let each civilization in turn take its best shade until nothing changes.
  * `straying` breaks ties in favour of shades close to the family's own.
  */
 function settle(
-  order: number[], options: number[][], meets: Meeting[][], straying: number[],
+  order: number[], options: number[][], meets: Meetings[], { near, far, straying }: Clashes,
 ): { chosen: number[]; cost: number } {
   const NONE = -1;
   const size = straying.length;
-  const chosen = options.map(() => NONE);
+  const chosen = new Int32Array(options.length).fill(NONE);
+  const costs = new Float64Array(size);
 
-  /** Total clash for a shade, or more than `limit` as soon as that is certain. */
-  const cost = (i: number, shade: number, limit: number): number => {
-    let sum = straying[shade];
-    const row = shade * size;
-    for (const { other, table } of meets[i]) {
-      if (chosen[other] === NONE) continue;
-      sum += table[row + chosen[other]];
-      if (sum >= limit) break;
+  /**
+   * Fill `costs` with the total clash of each shade open to a civilization. Adds
+   * up one neighbour at a time across all shades, rather than the reverse: a
+   * region's shades are numbered in a row, so this reads the table in order.
+   */
+  const weigh = (i: number): void => {
+    const first = options[i][0];
+    const last = first + options[i].length;
+    for (let s = first; s < last; s++) costs[s] = straying[s];
+    for (const [met, table] of [[meets[i].neighbours, near], [meets[i].others, far]] as const) {
+      for (let n = 0; n < met.length; n++) {
+        const theirs = chosen[met[n]];
+        if (theirs === NONE) continue;
+        const row = theirs * size;
+        for (let s = first; s < last; s++) costs[s] += table[row + s];
+      }
     }
-    return sum;
   };
 
-  for (let round = 0, changed = true; changed && round < 40; round++) {
+  // Someone whose company has not changed would only choose the same again.
+  const unsettled = new Uint8Array(options.length).fill(1);
+  for (let round = 0, changed = true; changed && round < 60; round++) {
     changed = false;
     for (const i of order) {
+      if (!unsettled[i]) continue;
+      unsettled[i] = 0;
+      weigh(i);
       let best = chosen[i];
-      let lowest = best === NONE ? Infinity : cost(i, best, Infinity);
+      let lowest = best === NONE ? Infinity : costs[best];
       for (const shade of options[i]) {
-        const c = cost(i, shade, lowest);
-        if (c < lowest - MARGIN) [best, lowest] = [shade, c];
+        if (costs[shade] < lowest - MARGIN) [best, lowest] = [shade, costs[shade]];
       }
       if (best !== chosen[i]) {
         chosen[i] = best;
         changed = true;
+        for (const met of meets[i].neighbours) unsettled[met] = 1;
+        for (const met of meets[i].others) unsettled[met] = 1;
       }
     }
   }
-  return { chosen, cost: order.reduce((sum, i) => sum + cost(i, chosen[i], Infinity), 0) };
+  const total = order.reduce((sum, i) => {
+    weigh(i);
+    return sum + costs[chosen[i]];
+  }, 0);
+  return { chosen: [...chosen], cost: total };
 }

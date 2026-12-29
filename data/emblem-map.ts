@@ -83,7 +83,19 @@ export const EMBLEM_MAP: Record<string, MotifName> = {
   sweden: 'crown', hungary: 'crown', castile: 'castle', 'crusader-states': 'cross',
   naples: 'column', prussia: 'eagle',
 
+  cumans: 'bow', avars: 'horse', 'bulgaria-first': 'lion', 'bulgaria-second': 'lion', serbia: 'cross',
+  romania: 'bull', 'norway-medieval': 'longship',
+
   // Modern states
+  peru: 'condor', chile: 'mountain', bolivia: 'sun', venezuela: 'star', paraguay: 'lion',
+  norway: 'longship', finland: 'tree', 'poland-republic': 'eagle', ukraine: 'sun',
+  oman: 'ship', yemen: 'castle', iraq: 'star8', uzbekistan: 'arch', turkmenistan: 'horse',
+  malaysia: 'crescent', 'new-zealand': 'southernCross', 'papua-new-guinea': 'spiral',
+  mali: 'castle', niger: 'mountain', chad: 'shield', mauritania: 'crescent',
+  'burkina-faso': 'star', 'ivory-coast': 'elephant', cameroon: 'lion',
+  'central-african-republic': 'tree', 'congo-republic': 'tree',
+  'madagascar-republic': 'tree', somalia: 'star', zambia: 'eagle', zimbabwe: 'enclosure',
+  botswana: 'drum', angola: 'gem', mozambique: 'ship', namibia: 'sun', 'south-sudan': 'bull',
   'united-states': 'torch', canada: 'mapleLeaf', mexico: 'cactus', brazil: 'jaguar',
   argentina: 'sun', colombia: 'condor',
   germany: 'gear', italy: 'arch', 'austria-hungary': 'eagle',

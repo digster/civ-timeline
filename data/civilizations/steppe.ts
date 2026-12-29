@@ -98,4 +98,17 @@ export const steppe: CivSource[] = [
     summary: 'Ruled from Lhasa by the Dalai Lamas from 1642, under Qing protection from 1720 and in practice on its own from 1912, until China took control in 1951.',
     territory: outlines([1642, 89, 30.8, 8.4, 3.2]),
   },
+  {
+    id: 'avars', name: 'Avar Khaganate', region: 'steppe', start: 567, end: 805,
+    summary: 'Steppe riders who settled the Carpathian basin, drove Slavic peoples into the Balkans, and besieged Constantinople in 626. Charlemagne broke their power in the 790s and carried off their treasure.',
+    territory: outlines([567, 20.0, 46.8, 3.2, 1.9], [600, 20.6, 46.8, 5.2, 3.0], [805, 20.0, 46.8, 3.2, 1.9]),
+  },
+  {
+    id: 'cumans', name: 'Cumans & Kipchaks', region: 'steppe', start: 1055, end: 1241,
+    summary: 'A loose confederation of nomads that held the grasslands from the Danube to the Aral Sea for two centuries, raiding and marrying into the princely houses of Rus, until the Mongols swept them up.',
+    territory: outlines([1055, 48, 48.5, 12.0, 4.4], [1120, 46, 48.6, 15.0, 4.8], [1241, 44, 48.4, 13.0, 4.4]),
+    holdings: [
+      holding('Lower Danube', 1090, 1241, [1090, 26.6, 45.2, 2.6, 1.2]),
+    ],
+  },
 ];

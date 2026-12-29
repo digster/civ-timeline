@@ -85,6 +85,7 @@ export const islamicWorld: CivSource[] = [
       kf(1922, blob(LANDS.turkey[0], LANDS.turkey[1], LANDS.turkey[2], LANDS.turkey[3], { seed: 721 })),
     ],
     holdings: [
+      holding('Hungary', 1541, 1699, [1541, 19.8, 46.7, 2.6, 1.6]),
       holding('Algiers', 1516, 1830, [1516, 4.0, 35.2, 5.5, 1.8]),
       holding('Syria and Iraq', 1517, 1918, [1517, 37.0, 34.2, 2.4, 2.6], [1550, 40.8, 33.8, 6.2, 3.2]),
       holding('Egypt', 1517, 1882, [1517, 30.8, 27.6, 3.4, 4.2]),

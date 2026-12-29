@@ -1,22 +1,24 @@
 /**
  * The states that arose from 1776 onward, whatever their region.
  *
- * WHO IS HERE. There are some two hundred countries, far too many to tell apart
- * on a world map, and choosing among them by feel would be a judgement on which
- * ones matter. So there is a rule. A country is included if today it has
+ * WHO IS HERE. There are some two hundred countries, too many to tell apart on a
+ * world map, and choosing among them by feel would be a judgement on which ones
+ * matter. So there is a rule. A country is included if today it has
  *
  *   - at least 50 million people, or
- *   - at least 1% of the world's land.
+ *   - at least 0.2% of the world's land, about 260,000 km².
  *
- * (World Bank figures for 2024 and 2022. The smallest to qualify are Uganda, at
- * 50.0 million, and Mongolia, at 1.2%; Peru just misses, at 0.99%.) `MODERN_RULE`
- * lists them all and a test checks that every one is on the map to this day.
+ * The second is a matter of legibility: anything smaller would disappear beneath
+ * its own badge. (World Bank figures for 2024 and 2022. The smallest to qualify
+ * are Uganda, at 50.0 million people, and New Zealand, at 0.203% of the land;
+ * Gabon just misses, at 0.199%.) `MODERN_RULE` lists them all and a test checks
+ * that every one is on the map to this day.
  *
  * Added to that are states the map has shown without a break since before 1800,
  * which would be odd to remove for being small now (Spain, Portugal, the
- * Netherlands, Denmark, Sweden, Morocco, Afghanistan), both halves of Korea, and
+ * Netherlands, Denmark, Romania), both halves of Korea, and
  * living peoples such as the Māori. The only entry here that no longer exists is
- * Austria-Hungary, one of the powers whose fall made the modern map.
+ * the Habsburg Monarchy, one of the powers whose fall made the modern map.
  *
  * WHAT IS DRAWN is who governed a place, not who claims it.
  */
@@ -34,11 +36,20 @@ export const MODERN_RULE = {
     'france-empire', 'tanzania', 'south-africa', 'italy', 'kenya', 'myanmar',
     'colombia', 'south-korea', 'sudan', 'uganda',
   ],
-  /** At least 1% of the world's land, largest first. */
+  /** At least 0.2% of the world's land, largest first. */
   land: [
     'russia', 'china', 'united-states', 'canada', 'brazil', 'australia', 'india',
     'argentina', 'kazakhstan', 'algeria', 'dr-congo', 'saudi-arabia', 'mexico',
-    'indonesia', 'sudan', 'libya', 'iran', 'mongolia',
+    'indonesia', 'sudan', 'libya', 'iran', 'mongolia', 'peru', 'niger', 'chad',
+    'angola', 'mali', 'south-africa', 'colombia', 'ethiopia', 'bolivia', 'mauritania',
+    'egypt', 'tanzania', 'nigeria', 'venezuela', 'pakistan', 'namibia', 'mozambique',
+    'turkey', 'chile', 'zambia', 'france-empire', 'myanmar', 'afghanistan',
+    'south-sudan', 'somalia', 'central-african-republic', 'madagascar-republic',
+    'ukraine', 'kenya', 'botswana', 'yemen', 'thailand', 'spain-empire', 'cameroon',
+    'turkmenistan', 'papua-new-guinea', 'uzbekistan', 'morocco', 'iraq', 'sweden',
+    'paraguay', 'zimbabwe', 'japan', 'norway', 'germany', 'congo-republic', 'malaysia',
+    'ivory-coast', 'vietnam', 'oman', 'poland-republic', 'finland', 'philippines',
+    'italy', 'burkina-faso', 'new-zealand',
   ],
 } as const;
 
@@ -88,9 +99,12 @@ export const modernStates: CivSource[] = [
 
   // ---------- Europe ----------
   {
-    id: 'austria-hungary', name: 'Austria-Hungary', region: 'europe', start: 1804, end: 1918,
-    summary: 'The Habsburg monarchy: an empire from 1804 and a dual monarchy from 1867, which held a dozen peoples together until defeat in the First World War broke it into new nation-states.',
-    territory: outlines([1804, 18.3, 47.6, 5.4, 3.1], [1908, 18.5, 47.2, 5.6, 3.4]),
+    id: 'austria-hungary', name: 'Habsburg Monarchy', region: 'europe', start: 1526, end: 1918,
+    summary: 'The lands of the Habsburgs of Vienna, who inherited a claim to Hungary in 1526 and won it from the Ottomans after 1683. An empire from 1804 and Austria-Hungary from 1867, it held a dozen peoples together until defeat in 1918 broke it into new nation-states.',
+    territory: outlines(
+      [1526, 14.6, 47.7, 2.6, 1.4], [1683, 14.8, 47.8, 2.8, 1.5], [1700, 17.6, 47.4, 4.8, 2.8],
+      [1804, 18.3, 47.6, 5.4, 3.1], [1908, 18.5, 47.2, 5.6, 3.4],
+    ),
   },
   {
     id: 'italy', name: 'Italy', region: 'europe', start: 1861, end: TODAY,
@@ -113,7 +127,7 @@ export const modernStates: CivSource[] = [
       [1944, 12.2, 51.6, 4.2, 2.9], [1946, 10.4, 51.2, 2.8, 3.4],
     ),
     holdings: [
-      holding('Kamerun', 1884, 1916, [1884, 12.6, 5.6, 2.6, 4.4]),
+      holding('Kamerun', 1884, 1916, [1884, ...LANDS.cameroon]),
       holding('South West Africa', 1884, 1915, [1884, ...LANDS.southWestAfrica]),
       holding('East Africa', 1885, 1918, [1885, ...LANDS.tanzania]),
       holding('Occupied eastern Europe', 1939, 1944,
@@ -283,7 +297,201 @@ export const modernStates: CivSource[] = [
     id: 'australia', name: 'Australia', region: 'oceania', start: 1901, end: TODAY,
     summary: 'Six British colonies federated in 1901, on a continent peopled for some 65,000 years. Its first peoples were left out of the official population count until a referendum in 1967.',
     territory: outlines([1901, ...LANDS.australia]),
+    holdings: [holding('Papua and New Guinea', 1906, 1975, [1906, ...LANDS.papua])],
     // Near Canberra. The middle of the continent is Aboriginal Australia's.
     seat: [147.0, -33.5],
+  },
+
+  // ---------- Countries that qualify by land alone ----------
+  {
+    id: 'peru', name: 'Peru', region: 'americas', start: 1821, end: TODAY,
+    summary: 'Proclaimed independent in Lima in 1821 and made so at Ayacucho in 1824. Heir to the Inca heartland, where millions still speak Quechua.',
+    territory: outlines([1821, -75.0, -9.3, 4.6, 7.6, 25]),
+  },
+  {
+    id: 'chile', name: 'Chile', region: 'americas', start: 1818, end: TODAY,
+    summary: 'Independent from 1818, it won the nitrate deserts of the north from Peru and Bolivia in the 1880s, and the far south from its native peoples. A dictatorship under Pinochet from 1973 to 1990.',
+    territory: outlines(
+      [1818, -71.0, -34.5, 1.2, 6.0], [1870, -71.2, -35.5, 1.2, 8.5], [1890, -71.2, -36.5, 1.2, 19.0, -4],
+    ),
+  },
+  {
+    id: 'bolivia', name: 'Bolivia', region: 'americas', start: 1825, end: TODAY,
+    summary: 'Named after Simón Bolívar in 1825. It lost its coast to Chile in the 1880s and most of the Chaco to Paraguay in the 1930s. Indigenous peoples are a larger share of the population than almost anywhere in the Americas.',
+    territory: outlines([1825, -64.6, -16.8, 5.8, 5.9], [1884, -64.0, -16.3, 5.2, 5.8]),
+  },
+  {
+    id: 'venezuela', name: 'Venezuela', region: 'americas', start: 1830, end: TODAY,
+    summary: 'The birthplace of Simón Bolívar. It left Gran Colombia in 1830, and has the largest proven oil reserves in the world.',
+    territory: outlines([1830, -66.3, 7.3, 5.8, 4.0]),
+  },
+  {
+    id: 'paraguay', name: 'Paraguay', region: 'americas', start: 1811, end: TODAY,
+    summary: 'Independent in 1811. Its war of 1864 to 1870 against Brazil, Argentina and Uruguay killed, by many estimates, more than half its people. Most Paraguayans speak Guaraní as well as Spanish.',
+    territory: outlines([1811, -58.4, -23.4, 3.4, 3.1, -35]),
+  },
+  {
+    id: 'norway', name: 'Norway', region: 'europe', start: 1905, end: TODAY,
+    summary: 'Independent in 1905 after more than five centuries under Danish and then Swedish kings. It struck oil in the North Sea in 1969 and is now one of the richest countries in the world.',
+    territory: outlines([1905, ...LANDS.norway]),
+  },
+  {
+    id: 'finland', name: 'Finland', region: 'europe', start: 1917, end: TODAY,
+    summary: 'Swedish for over six centuries and Russian for one, independent since 1917. In the Winter War of 1939 it held off a far larger Soviet army, and kept its independence if not all its land.',
+    territory: outlines([1917, ...LANDS.finland]),
+  },
+  {
+    id: 'poland-republic', name: 'Poland', region: 'europe', start: 1918, end: TODAY,
+    summary: 'Restored in 1918 after 123 years of partition. Germany and the Soviet Union divided it again in 1939, some six million of its people were killed, and in 1945 its borders were moved west. The Solidarity movement helped end communist rule in 1989.',
+    territory: outlines(
+      [1918, 22.4, 52.0, 4.0, 2.9], [1939, 22.4, 52.0, 4.0, 2.9], [1946, 19.4, 52.0, 3.1, 2.7],
+    ),
+  },
+  {
+    id: 'ukraine', name: 'Ukraine', region: 'europe', start: 1991, end: TODAY,
+    summary: 'The second most populous republic of the Soviet Union, independent since 1991. Russia seized Crimea in 2014 and launched a full-scale invasion in 2022.',
+    territory: outlines([1991, 30.8, 49.1, 5.3, 2.6]),
+  },
+  {
+    id: 'oman', name: 'Oman', region: 'islamic-world', start: 1749, end: TODAY,
+    summary: 'Ruled by the same dynasty since the 1740s. It once held Zanzibar and a trading empire along the coast of East Africa.',
+    territory: outlines([1749, 56.3, 20.8, 2.6, 3.2, -25]),
+    holdings: [
+      holding('Zanzibar and the coast', 1749, 1856, [1749, 39.3, -5.6, 1.0, 3.6, -12]),
+    ],
+  },
+  {
+    id: 'yemen', name: 'Yemen', region: 'islamic-world', start: 1918, end: TODAY,
+    summary: 'The north became independent as the Ottomans withdrew in 1918 and the south from Britain in 1967; the two united in 1990. Divided by civil war since 2014.',
+    territory: outlines(
+      [1918, 44.4, 15.6, 1.8, 2.0], [1988, 44.4, 15.6, 1.8, 2.0], [1990, 47.6, 15.6, 5.0, 2.6, 12],
+    ),
+    holdings: [
+      holding('South Yemen', 1967, 1990, [1967, 48.8, 14.9, 4.0, 1.8, 14]),
+    ],
+  },
+  {
+    id: 'iraq', name: 'Iraq', region: 'islamic-world', start: 1932, end: TODAY,
+    summary: 'Independent from Britain in 1932, in the land of Sumer and Babylon. Ruled by Saddam Hussein from 1979 until the American-led invasion of 2003.',
+    territory: outlines([1932, ...LANDS.iraq]),
+  },
+  {
+    id: 'uzbekistan', name: 'Uzbekistan', region: 'steppe', start: 1991, end: TODAY,
+    summary: 'Independent from the Soviet Union in 1991, in the land of Samarkand and Bukhara, the old cities of the Silk Road.',
+    territory: outlines([1991, 63.5, 41.5, 5.6, 2.2, -20]),
+  },
+  {
+    id: 'turkmenistan', name: 'Turkmenistan', region: 'steppe', start: 1991, end: TODAY,
+    summary: 'A desert country of old caravan cities such as Merv, independent from the Soviet Union in 1991 and one of the most closed states in the world.',
+    territory: outlines([1991, 59.3, 39.2, 4.9, 2.6, -15]),
+  },
+  {
+    id: 'malaysia', name: 'Malaysia', region: 'southeast-asia', start: 1957, end: TODAY,
+    summary: 'Malaya, independent from Britain in 1957, joined with Sabah and Sarawak on Borneo in 1963 to form Malaysia. Its crown passes between nine royal houses, five years at a time.',
+    territory: outlines([1957, ...LANDS.malaya]),
+    holdings: [
+      holding('Sabah and Sarawak', 1963, TODAY, [1963, ...LANDS.northBorneo]),
+    ],
+  },
+  {
+    id: 'new-zealand', name: 'New Zealand', region: 'oceania', start: 1907, end: TODAY,
+    summary: 'A British colony founded on a treaty with the Māori in 1840 and self-governing as a dominion from 1907. In 1893 it had become the first country where women could vote.',
+    territory: outlines([1907, ...LANDS.newZealand]),
+    seat: [174.6, -37.4],
+  },
+  {
+    id: 'papua-new-guinea', name: 'Papua New Guinea', region: 'oceania', start: 1975, end: TODAY,
+    summary: 'Independent from Australia in 1975. More than 800 languages are spoken here, more than in any other country.',
+    territory: outlines([1975, ...LANDS.papua]),
+  },
+  {
+    id: 'mali', name: 'Mali', region: 'africa', start: 1960, end: TODAY,
+    summary: 'French Sudan took the name of the medieval empire at independence in 1960. Home to Timbuktu and to the great mud-brick mosque of Djenné.',
+    territory: outlines([1960, ...LANDS.mali]),
+  },
+  {
+    id: 'niger', name: 'Niger', region: 'africa', start: 1960, end: TODAY,
+    summary: 'A Saharan country independent from France in 1960, crossed for centuries by Tuareg caravans through the old city of Agadez.',
+    territory: outlines([1960, ...LANDS.niger]),
+  },
+  {
+    id: 'chad', name: 'Chad', region: 'africa', start: 1960, end: TODAY,
+    summary: 'Independent from France in 1960, beside the shrinking lake it is named after, and troubled for decades by civil war and invasion from Libya.',
+    territory: outlines([1960, ...LANDS.chad]),
+  },
+  {
+    id: 'mauritania', name: 'Mauritania', region: 'africa', start: 1960, end: TODAY,
+    summary: 'Independent from France in 1960, where the Maghreb meets West Africa. It was the last country in the world to abolish slavery, in 1981.',
+    territory: outlines([1960, ...LANDS.mauritania]),
+  },
+  {
+    id: 'burkina-faso', name: 'Burkina Faso', region: 'africa', start: 1960, end: TODAY,
+    summary: 'Independent from France in 1960 as Upper Volta. Thomas Sankara renamed it in 1984: the land of upright people.',
+    territory: outlines([1960, ...LANDS.burkinaFaso]),
+  },
+  {
+    id: 'ivory-coast', name: 'Ivory Coast', region: 'africa', start: 1960, end: TODAY,
+    summary: 'Independent from France in 1960 and the world’s largest producer of cocoa. It was divided by civil war in the 2000s.',
+    territory: outlines([1960, ...LANDS.ivoryCoast]),
+  },
+  {
+    id: 'cameroon', name: 'Cameroon', region: 'africa', start: 1960, end: TODAY,
+    summary: 'A German colony split between France and Britain in 1916, and independent from 1960. Its people speak some 250 languages, besides official French and English.',
+    territory: outlines([1960, ...LANDS.cameroon]),
+  },
+  {
+    id: 'central-african-republic', name: 'Central African Republic', region: 'africa', start: 1960, end: TODAY,
+    summary: 'Independent from France in 1960. It was briefly an empire under Jean-Bédel Bokassa, who crowned himself in 1977.',
+    territory: outlines([1960, ...LANDS.centralAfrica]),
+  },
+  {
+    id: 'congo-republic', name: 'Congo Republic', region: 'africa', start: 1960, end: TODAY,
+    summary: 'The French side of the Congo river, independent in 1960. Its capital Brazzaville, facing Kinshasa across the water, was for a time the capital of Free France in the Second World War.',
+    territory: outlines([1960, ...LANDS.congoRepublic]),
+  },
+  {
+    id: 'madagascar-republic', name: 'Madagascar', region: 'africa', start: 1960, end: TODAY,
+    summary: 'Independent from France in 1960. Most of its wild plants and animals live nowhere else on earth.',
+    territory: outlines([1960, ...LANDS.madagascar]),
+  },
+  {
+    id: 'somalia', name: 'Somalia', region: 'africa', start: 1960, end: TODAY,
+    summary: 'British and Italian Somaliland joined at independence in 1960. Its government collapsed in 1991, and the north has governed itself as Somaliland ever since.',
+    territory: outlines([1960, 46.3, 5.3, 2.2, 7.2, -32]),
+  },
+  {
+    id: 'zambia', name: 'Zambia', region: 'africa', start: 1964, end: TODAY,
+    summary: 'Northern Rhodesia under British rule, independent in 1964, with an economy built on the copper of its northern mines.',
+    territory: outlines([1964, ...LANDS.zambia]),
+  },
+  {
+    id: 'zimbabwe', name: 'Zimbabwe', region: 'africa', start: 1965, end: TODAY,
+    summary: 'The white minority of the British colony of Rhodesia declared independence in 1965 and held on until 1980, when majority rule came after a long guerrilla war. Named after Great Zimbabwe.',
+    territory: outlines([1965, ...LANDS.zimbabwe]),
+  },
+  {
+    id: 'botswana', name: 'Botswana', region: 'africa', start: 1966, end: TODAY,
+    summary: 'Independent from Britain in 1966 as one of the poorest countries in the world. Diamonds found a year later, and steady democracy, made it one of Africa’s most prosperous.',
+    territory: outlines([1966, ...LANDS.botswana]),
+  },
+  {
+    id: 'angola', name: 'Angola', region: 'africa', start: 1975, end: TODAY,
+    summary: 'Independent from Portugal in 1975 after fourteen years of war, then torn by a civil war that drew in Cuba and South Africa and lasted until 2002.',
+    territory: outlines([1975, ...LANDS.angola]),
+  },
+  {
+    id: 'mozambique', name: 'Mozambique', region: 'africa', start: 1975, end: TODAY,
+    summary: 'Independent from Portugal in 1975 after ten years of war. The civil war that followed killed about a million people before peace came in 1992.',
+    territory: outlines([1975, ...LANDS.mozambique]),
+  },
+  {
+    id: 'namibia', name: 'Namibia', region: 'africa', start: 1990, end: TODAY,
+    summary: 'Under German rule tens of thousands of Herero and Nama were killed in the first genocide of the twentieth century. South Africa then held it until independence in 1990.',
+    territory: outlines([1990, ...LANDS.southWestAfrica]),
+  },
+  {
+    id: 'south-sudan', name: 'South Sudan', region: 'africa', start: 2011, end: TODAY,
+    summary: 'The world’s newest country, independent from Sudan in 2011 after decades of war, and at war with itself only two years later.',
+    territory: outlines([2011, 30.2, 7.4, 5.2, 3.1]),
   },
 ];
