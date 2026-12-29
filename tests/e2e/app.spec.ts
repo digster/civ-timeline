@@ -211,3 +211,13 @@ for (const deviceScaleFactor of [1, 2]) {
     });
   });
 }
+
+/** REGRESSION: old coastlines stayed on screen beside the globe after zooming. */
+test('zooming in and back out leaves no ghost of the map behind', async ({ page }) => {
+  const before = await paintedPixels(page, 'basemap');
+  await page.mouse.move(720, 400);
+  for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -300);
+  await expect.poll(() => paintedPixels(page, 'basemap')).toBeGreaterThan(before * 1.1);
+  for (let i = 0; i < 7; i++) await page.mouse.wheel(0, 300);
+  await expect.poll(() => paintedPixels(page, 'basemap')).toBe(before);
+});

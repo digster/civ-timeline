@@ -20,7 +20,6 @@ export interface Viewport {
 export class MapProjection {
   readonly projection: GeoProjection;
   private viewport: Viewport = { width: 0, height: 0 };
-  private camera: Camera = { scale: 1, x: 0, y: 0 };
 
   constructor() {
     this.projection = geoNaturalEarth1();
@@ -32,7 +31,6 @@ export class MapProjection {
    */
   update(viewport: Viewport, camera: Camera): void {
     this.viewport = viewport;
-    this.camera = camera;
 
     // fitExtent sizes the projection to the sphere; multiplying the resulting
     // scale by camera.scale zooms about the map centre.
@@ -68,15 +66,9 @@ export class MapProjection {
     return [p[0], p[1]];
   }
 
-  /** A d3 path generator bound to a canvas context (for direct painting). */
-  pathFor(context: CanvasRenderingContext2D): GeoPath {
-    return geoPath(this.projection, context);
-  }
-
   /**
-   * Build a standalone Path2D for a geometry. Preferred over `pathFor` for
-   * anything that will be filled, stroked, clipped or hit-tested, because it
-   * never touches the canvas context's implicit current path.
+   * Build a standalone Path2D for a geometry, which can be filled, stroked or
+   * clipped without touching the canvas context's implicit current path.
    */
   toPath2D(geometry: GeoJSON.GeoJSON | { type: 'Sphere' }): Path2D {
     const adapter = new Path2DContext();
@@ -86,7 +78,6 @@ export class MapProjection {
   }
 
   get currentViewport(): Viewport { return this.viewport; }
-  get currentCamera(): Camera { return this.camera; }
 }
 
 /** Clamp a camera to sane limits so the map cannot be lost off-screen. */

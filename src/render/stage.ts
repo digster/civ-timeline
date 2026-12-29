@@ -84,6 +84,10 @@ export class Stage {
   observeResize(cb: () => void): void {
     this.onResizeCb = cb;
     this.resizeObserver = new ResizeObserver(() => {
+      // Observers also fire once on registration. Resizing a canvas wipes it,
+      // so skip the calls where nothing has changed.
+      const { width, height } = this.root.getBoundingClientRect();
+      if (Math.floor(width) === this._width && Math.floor(height) === this._height) return;
       this.resize();
       this.onResizeCb?.();
     });

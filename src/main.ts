@@ -11,7 +11,7 @@ import './styles/main.css';
 
 import { Clock } from './core/clock';
 import { TimeScale, eraAt, formatYear } from './core/timescale';
-import { createViewStore } from './core/store';
+import { createViewStore, type Camera } from './core/store';
 import { EventIndex, buildOverrides } from './core/eventState';
 import { loadDataset, type LoadedData } from './data/loader';
 import { MapProjection, clampCamera } from './geo/projection';
@@ -60,13 +60,14 @@ async function main() {
   // ---- Stage & geography ----
   const stage = new Stage(el('stage'));
   const projection = new MapProjection();
-  const basemap = new Basemap();
+  const basemap = new Basemap(DARK_THEME);
   try {
     await basemap.load(`${BASE}basemap/land-50m.json`);
   } catch (err) {
     showFatal(loading, err);
     return;
   }
+  basemap.resize({ width: stage.width, height: stage.height }, stage.dpr);
 
   const labels = new LabelLayer(stage.overlay, BASE, {
     onHover: (id) => { view.set({ hoveredId: id }); requestRender(); },
@@ -113,6 +114,18 @@ async function main() {
   /** What is on screen now, kept so the pointer picks from the same picture. */
   let scene: SceneItem[] = [];
 
+  /** How long the camera must rest before the basemap is redrawn sharp. */
+  const CAMERA_SETTLE_MS = 140;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Move the camera, favouring speed until it stops moving. */
+  function moveCamera(camera: Camera): void {
+    view.set({ camera: clampCamera(camera, { width: stage.width, height: stage.height }) });
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => { settleTimer = undefined; requestRender(); }, CAMERA_SETTLE_MS);
+    requestRender();
+  }
+
   /** Coalesce redraw requests so several interactions in one frame draw once. */
   function requestRender(): void {
     if (renderQueued) return;
@@ -127,10 +140,11 @@ async function main() {
     const year = clock.year;
     const state = view.get();
 
-    projection.update({ width: stage.width, height: stage.height }, state.camera);
+    const viewport = { width: stage.width, height: stage.height };
+    projection.update(viewport, state.camera);
     stage.clearDynamic();
 
-    basemap.draw(stage.layers.basemap, projection, DARK_THEME, stage.dpr);
+    basemap.draw(stage.layers.basemap, state.camera, viewport, settleTimer !== undefined);
 
     scene = buildScene(visibleIndex.at(year), year);
     const activeEvents = eventIndex.activeAt(year);
@@ -160,7 +174,7 @@ async function main() {
   clock.subscribe(() => requestRender());
 
   stage.observeResize(() => {
-    basemap.invalidate();
+    basemap.resize({ width: stage.width, height: stage.height }, stage.dpr);
     timeline.refresh();
     requestRender();
   });
@@ -247,13 +261,7 @@ async function main() {
       lastY = ev.clientY;
 
       const cam = view.get().camera;
-      view.set({
-        camera: clampCamera(
-          { ...cam, x: cam.x + dx, y: cam.y + dy },
-          { width: stage.width, height: stage.height },
-        ),
-      });
-      requestRender();
+      moveCamera({ ...cam, x: cam.x + dx, y: cam.y + dy });
     });
 
     root.addEventListener('pointerup', (ev) => {
@@ -271,13 +279,7 @@ async function main() {
       ev.preventDefault();
       const cam = view.get().camera;
       const factor = Math.exp(-ev.deltaY * 0.0016);
-      view.set({
-        camera: clampCamera(
-          { ...cam, scale: cam.scale * factor },
-          { width: stage.width, height: stage.height },
-        ),
-      });
-      requestRender();
+      moveCamera({ ...cam, scale: cam.scale * factor });
     }, { passive: false });
 
     // Hover feedback over territories (not just badges).
