@@ -44,9 +44,14 @@ function el<T extends HTMLElement>(id: string): T {
 async function main() {
   const loading = el('loading');
 
+  const basemap = new Basemap(DARK_THEME);
   let data: LoadedData;
   try {
-    data = await loadDataset(`${BASE}data/civilizations.json`);
+    // Neither needs the other, so do not make the slower one wait its turn.
+    [data] = await Promise.all([
+      loadDataset(`${BASE}data/civilizations.json`),
+      basemap.load(`${BASE}basemap/land-50m.json`),
+    ]);
   } catch (err) {
     showFatal(loading, err);
     return;
@@ -66,13 +71,6 @@ async function main() {
   // ---- Stage & geography ----
   const stage = new Stage(el('stage'));
   const projection = new MapProjection();
-  const basemap = new Basemap(DARK_THEME);
-  try {
-    await basemap.load(`${BASE}basemap/land-50m.json`);
-  } catch (err) {
-    showFatal(loading, err);
-    return;
-  }
   basemap.resize({ width: stage.width, height: stage.height }, stage.dpr);
 
   // Badges and legend rows are two handles on the same civilizations.
@@ -261,7 +259,10 @@ async function main() {
 
 function showFatal(loading: HTMLElement, err: unknown): void {
   const message = err instanceof Error ? err.message : String(err);
-  loading.innerHTML = `<div class="loading__error">Could not start.<br><br>${message}</div>`;
+  const box = document.createElement('div');
+  box.className = 'loading__error';
+  box.textContent = `Could not start. ${message}`;
+  loading.replaceChildren(box);
   console.error(err);
 }
 

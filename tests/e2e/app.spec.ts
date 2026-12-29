@@ -441,3 +441,14 @@ test.describe('with reduced motion', () => {
     expect(await outline()).toBe(still);
   });
 });
+
+/** Each is a round trip; one after the other doubles the wait on a slow line. */
+test('fetches the dataset and the basemap side by side', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#loading')).toHaveClass(/loading--hidden/);
+  const [dataset, basemap] = await page.evaluate(() => ['civilizations.json', 'land-50m.json'].map((name) => {
+    const entry = performance.getEntriesByType('resource').find((r) => r.name.endsWith(name))!;
+    return { start: entry.startTime, end: (entry as PerformanceResourceTiming).responseEnd };
+  }));
+  expect(basemap.start).toBeLessThan(dataset.end);
+});
