@@ -20,16 +20,28 @@ export interface MapControlsOptions {
   onHover: (point: Point | null) => void;
   /** A press and release without dragging. */
   onTap: (point: Point) => void;
+  /** A second tap on the same spot, soon after the first. */
+  onDoubleTap: (point: Point) => void;
+  /**
+   * A finger tap anywhere, badges included. Return true to have it go no further:
+   * fingers are blunt, and may have come down on several things at once.
+   */
+  onFinger: (point: Point) => boolean;
 }
 
 /** How far a press may wander, in pixels, and still count as a tap. */
 const TAP_SLOP = 4;
+/** How soon, and how near, a second tap must follow to make a double tap. */
+const DOUBLE_TAP = { ms: 300, distance: 24 };
 
 export function attachMapControls(o: MapControlsOptions): void {
   const { root } = o;
   const down = new Map<number, Point>();
   let start: Point = [0, 0];
   let dragged = false;
+  /** Whether the current tap is dealt with, so that no click should follow. */
+  let consumed = false;
+  let lastTap: { at: Point; time: number } | null = null;
 
   const local = (ev: MouseEvent): Point => {
     const rect = root.getBoundingClientRect();
@@ -44,6 +56,7 @@ export function attachMapControls(o: MapControlsOptions): void {
     if (down.size === 0) {
       start = p;
       dragged = false;
+      consumed = false;
     }
     down.set(ev.pointerId, p);
     // Capture keeps a drag alive outside the map. It also redirects the click,
@@ -78,13 +91,25 @@ export function attachMapControls(o: MapControlsOptions): void {
 
   const release = (ev: PointerEvent) => {
     if (!down.delete(ev.pointerId)) return;
-    if (ev.type === 'pointerup' && down.size === 0 && !dragged && !onBadge(ev)) o.onTap(local(ev));
+    if (ev.type === 'pointerup' && down.size === 0 && !dragged) tap(ev);
+  };
+  const tap = (ev: PointerEvent) => {
+    const at = local(ev);
+    const again = lastTap !== null
+      && ev.timeStamp - lastTap.time < DOUBLE_TAP.ms
+      && Math.hypot(at[0] - lastTap.at[0], at[1] - lastTap.at[1]) < DOUBLE_TAP.distance;
+    consumed = again || (ev.pointerType === 'touch' && o.onFinger(at));
+    lastTap = consumed ? null : { at, time: ev.timeStamp };
+    if (again) o.onDoubleTap(at);
+    else if (!consumed && !onBadge(ev)) o.onTap(at);
   };
   root.addEventListener('pointerup', release);
   root.addEventListener('pointercancel', release);
 
   // A drag that happens to start and end on one badge is not a click on it.
-  root.addEventListener('click', (ev) => { if (dragged) ev.stopPropagation(); }, { capture: true });
+  root.addEventListener('click', (ev) => {
+    if (dragged || consumed) ev.stopPropagation();
+  }, { capture: true });
 
   root.addEventListener('pointerleave', () => o.onHover(null));
 

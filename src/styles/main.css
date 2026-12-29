@@ -72,6 +72,8 @@ html, body {
 .stage-overlay {
   position: absolute;
   inset: 0;
+  /* Zoomed in, badges beyond the edge would lie across the controls. */
+  overflow: clip;
   pointer-events: none;
 }
 
@@ -85,8 +87,8 @@ html, body {
   gap: 3px;
   pointer-events: auto;
   cursor: pointer;
-  will-change: transform, opacity;
-  transition: opacity 160ms ease;
+  will-change: transform, translate, opacity;
+  transition: opacity 160ms ease, translate 220ms ease-out;
 }
 
 .civ-badge__img {
@@ -120,6 +122,8 @@ html, body {
 .civ-badge--focused { z-index: 2; }
 .civ-badge--unnamed .civ-badge__name { display: none; }
 .civ-badge--small .civ-badge__img { width: 24px; height: 24px; }
+.civ-badge--tiny { z-index: 1; }
+.civ-badge--tiny .civ-badge__img { width: 16px; height: 16px; border-width: 1.5px; }
 
 /* No room for a picture: a dot in the civilization's colour. The image element
    stays, pushed out of its own frame, so it is ready when space opens up. */
@@ -192,6 +196,17 @@ html, body {
 }
 .icon-button:hover { color: var(--ink); border-color: var(--accent); }
 
+.zoom {
+  position: absolute;
+  right: 20px;
+  bottom: 126px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.zoom .icon-button { font-size: 19px; line-height: 1; }
+.icon-button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+
 /* ---------- Legend ---------- */
 
 /* A scrim keeps the legend readable when a large translucent territory (the
@@ -220,6 +235,47 @@ html, body {
   scrollbar-width: thin;
   scrollbar-color: var(--panel-border) transparent;
 }
+
+/* The list goes on below: fade its edge rather than cut a row in half. */
+.legend--more {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
+}
+.legend__end { height: 1px; flex-shrink: 0; }
+
+.legend__region {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.legend__region[hidden] { display: none; }
+
+.legend__heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding-top: 4px;
+  background: var(--legend-bg, #050a13);
+}
+.legend__zoom {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-dim);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.legend__zoom:hover { background: var(--panel); color: var(--ink); }
+.legend__count { font-variant-numeric: tabular-nums; }
 
 .legend__item {
   display: flex;
@@ -591,7 +647,8 @@ html, body {
     display: flex;
     top: 66px; left: 14px; right: 14px;
     width: auto;
-    max-height: 46dvh;
+    /* From the header down to the controls. */
+    max-height: calc(100dvh - 66px - 104px);
     padding: 10px;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius);
@@ -600,11 +657,32 @@ html, body {
     z-index: 4;
   }
   .legend--open::before { content: none; }
+  /* Here the list is a panel with the map behind it, so fade to the panel's own
+     colour. The negative margin keeps this from adding to the scroll height. */
+  .legend--more { mask-image: none; }
+  .legend--more::after {
+    content: '';
+    position: sticky;
+    bottom: -10px;
+    flex-shrink: 0;
+    height: 44px;
+    margin-top: -44px;
+    background: linear-gradient(to top, #0a101c 25%, transparent);
+    pointer-events: none;
+  }
+  .legend__region {
+    display: grid;
+    /* One column on a phone held upright, several on its side. */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  }
+  .legend__heading { grid-column: 1 / -1; --legend-bg: #0a101c; }
+  .legend__zoom { padding: 9px 8px; font-size: 11px; }
   .legend__item { padding: 9px 8px; font-size: 13.5px; }
 
   /* Keep in step with COMPACT_SCALE in labels.ts */
   .civ-badge__img { width: 26px; height: 26px; }
   .civ-badge--small .civ-badge__img { width: 18px; height: 18px; }
+  .civ-badge--tiny .civ-badge__img { width: 12px; height: 12px; border-width: 1px; }
   .civ-badge--dot .civ-badge__img { width: 8px; height: 8px; }
 
   .inspector, .credits { left: 14px; right: 14px; width: auto; }
@@ -616,10 +694,18 @@ html, body {
   .controls__row { flex-wrap: wrap; gap: 10px 12px; }
   .timeline { flex-basis: 100%; }
   .stage { bottom: 130px; }
+  /* The sheet with the details comes up from the bottom here. */
+  .zoom { top: 68px; bottom: auto; right: 14px; }
+  .legend--open { max-height: calc(100dvh - 66px - 138px); }
   .event-banner { bottom: 142px; width: calc(100vw - 28px); }
   /* A chip per event would fill the screen; the newest is the one animating. */
   .event-chip:nth-child(n + 2) { display: none; }
   .inspector { top: auto; bottom: 196px; padding: 14px; }
+}
+
+/* Laptops with toolbars open, small windows: fit more of the list. */
+@media (max-height: 720px) and (min-width: 861px) {
+  .legend__item { padding-block: 1px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

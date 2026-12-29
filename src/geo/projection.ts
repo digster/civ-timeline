@@ -133,8 +133,8 @@ export class MapProjection {
 }
 
 /** At 1 the whole world is in view; there is nothing further out to see. */
-const MIN_ZOOM = 1;
-const MAX_ZOOM = 8;
+export const MIN_ZOOM = 1;
+export const MAX_ZOOM = 8;
 
 /** Clamp a camera to sane limits so the map cannot be lost off-screen. */
 export function clampCamera(camera: Camera, viewport: Viewport): Camera {
@@ -165,4 +165,48 @@ export function zoomAt(
     x: fromCentreX - k * (fromCentreX - camera.x),
     y: fromCentreY - k * (fromCentreY - camera.y),
   };
+}
+
+/** Share of the free space that a fitted group of places may fill. */
+const FIT = 0.72;
+/** Never zoom in as if a group were smaller than this share of the map's width. */
+const MIN_SPREAD = 0.1;
+
+/**
+ * The camera that frames a group of places, given as points on screen under
+ * `camera`. `left` is how much of the view is covered on that side by the list.
+ */
+export function fitCamera(
+  camera: Camera, viewport: Viewport, points: readonly (readonly [number, number])[], left = 0,
+): Camera {
+  if (points.length === 0) return camera;
+  const { width, height } = viewport;
+  // Undo the camera: offsets from the middle of the view at scale 1.
+  const places = points
+    .map(([x, y]) => [
+      (x - width / 2 - camera.x) / camera.scale, (y - height / 2 - camera.y) / camera.scale,
+    ])
+    .sort((a, b) => a[0] - b[0]);
+
+  // Polynesia lies on both edges of the map. Rather than frame the whole world
+  // for that, frame the larger side.
+  let group = places;
+  for (let i = 1; i < places.length; i++) {
+    if (places[i][0] - places[i - 1][0] > width / 2) {
+      group = i > places.length / 2 ? places.slice(0, i) : places.slice(i);
+      break;
+    }
+  }
+
+  const xs = group.map((p) => p[0]);
+  const ys = group.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const spread = MIN_SPREAD * width;
+  const scale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.min(
+    ((width - left) * FIT) / Math.max(x1 - x0, spread),
+    (height * FIT) / Math.max(y1 - y0, spread),
+  )));
+  return clampCamera(
+    { scale, x: left / 2 - ((x0 + x1) / 2) * scale, y: -((y0 + y1) / 2) * scale }, viewport,
+  );
 }

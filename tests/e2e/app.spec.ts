@@ -403,6 +403,29 @@ test.describe('on a phone', () => {
     await expect(page.locator('.inspector__name')).toHaveText('Song Dynasty');
   });
 
+  test('a finger on a crowd zooms in instead of guessing', async ({ page }) => {
+    await seekTo(page, 1500);
+    const crowd = await badgeAt(page, 'Papal States');
+    const before = await apart(page, 'Russia', 'Spain');
+    await fingerTap(page, crowd);
+    await expect.poll(() => apart(page, 'Russia', 'Spain')).toBeGreaterThan(before * 2);
+    await expect(page.locator('#inspector')).toBeHidden();
+  });
+
+  test('a finger on a lone badge selects it', async ({ page }) => {
+    await seekTo(page, 1500);
+    await fingerTap(page, await badgeAt(page, 'Rapa Nui'));
+    await expect(page.locator('.inspector__name')).toHaveText('Rapa Nui');
+  });
+
+  test('the open list leaves the play button free', async ({ page }) => {
+    await seekTo(page, 1500);
+    await page.locator('#legend-toggle').tap();
+    const list = (await page.locator('#legend').boundingBox())!;
+    const play = (await page.locator('#play').boundingBox())!;
+    expect(list.y + list.height).toBeLessThanOrEqual(play.y);
+  });
+
   test('nothing on the timeline is cut off or overlapping', async ({ page }) => {
     const ticks = await page.locator('.timeline__tick').evaluateAll((els) =>
       els.map((el) => el.getBoundingClientRect()).map(({ left, right }) => ({ left, right })));
@@ -413,11 +436,141 @@ test.describe('on a phone', () => {
   });
 });
 
+/** Wait for badges to finish gliding aside for one another. */
+async function settled(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    // The app draws on the next frame, and only then do the glides begin.
+    for (let i = 0; i < 2; i++) await new Promise((next) => { requestAnimationFrame(next); });
+    await Promise.allSettled(document.getAnimations()
+      .filter((a) => a instanceof CSSTransition).map((a) => a.finished));
+  });
+}
+
+/** Where a badge is on screen, by the exact name of its civilization. */
+async function badgeAt(page: Page, name: string): Promise<{ x: number; y: number }> {
+  await settled(page);
+  const badge = page.locator('.civ-badge', { has: page.getByText(name, { exact: true }) });
+  const box = (await badge.locator('img').boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/**
+ * Tap like a finger, which rests on the glass for several frames. Playwright's
+ * own tap lifts at once, before the app has drawn any reaction to the touch.
+ */
+async function fingerTap(page: Page, { x, y }: { x: number; y: number }): Promise<void> {
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await page.waitForTimeout(90);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+/** How far apart two badges are: grows with the zoom. */
+async function apart(page: Page, a: string, b: string): Promise<number> {
+  const [p, q] = [await badgeAt(page, a), await badgeAt(page, b)];
+  return Math.hypot(p.x - q.x, p.y - q.y);
+}
+
+test('a region heading zooms to the region, and back out again', async ({ page }) => {
+  await seekTo(page, 1500);
+  const before = await apart(page, 'Russia', 'Spain');
+  const europe = page.locator('.legend__zoom', { hasText: 'Europe' });
+  await europe.click();
+  await expect.poll(() => apart(page, 'Russia', 'Spain')).toBeGreaterThan(before * 3);
+
+  await page.waitForTimeout(300);
+  // Close up there is room for every picture, and none is under the list.
+  const listed = await page.locator('.legend__region[aria-label="Europe"] .legend__item')
+    .allTextContents();
+  expect(listed.length).toBeGreaterThan(12);
+  const list = (await page.locator('#legend').boundingBox())!;
+  for (const name of listed) {
+    const badge = page.locator('.civ-badge', { has: page.getByText(name, { exact: true }) });
+    await expect(badge).not.toHaveClass(/civ-badge--dot/);
+    expect((await badgeAt(page, name)).x, name).toBeGreaterThan(list.x + list.width);
+  }
+
+  await europe.click();
+  await expect.poll(() => apart(page, 'Russia', 'Spain')).toBeLessThan(before * 1.05);
+});
+
+test('zooms by button, by key and by double click', async ({ page }) => {
+  await seekTo(page, 1200);
+  const spread = () => apart(page, 'Japan', 'Song Dynasty');
+  const world = await spread();
+  const [zoomIn, zoomOut] = [page.locator('#zoom-in'), page.locator('#zoom-out')];
+  await expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
+
+  // Two quick presses add up, though the second comes in mid-flight.
+  await zoomIn.click();
+  await zoomIn.click();
+  await expect.poll(spread).toBeGreaterThan(world * 3.5);
+  await page.keyboard.press('0');
+  await expect.poll(spread).toBeLessThan(world * 1.05);
+  await expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
+
+  await page.keyboard.press('+');
+  await expect.poll(spread).toBeGreaterThan(world * 1.7);
+  await page.keyboard.press('-');
+  await expect.poll(spread).toBeLessThan(world * 1.05);
+
+  await page.mouse.dblclick(720, 640);
+  await expect.poll(spread).toBeGreaterThan(world * 1.7);
+});
+
+test('badges beyond the edge of the map stay off the controls', async ({ page }) => {
+  await seekTo(page, 1500);
+  await page.locator('.legend__zoom', { hasText: 'Europe' }).click();
+  await page.waitForTimeout(700);
+  const onControls = await page.locator('.controls').evaluate((controls) => {
+    const { left, right, top, bottom } = controls.getBoundingClientRect();
+    let hits = 0;
+    for (let x = left + 5; x < right; x += 10) {
+      for (let y = top + 5; y < bottom; y += 10) {
+        // The controls come later in the document, so look underneath them too.
+        if (document.elementsFromPoint(x, y).some((el) => el.closest('.civ-badge'))) hits++;
+      }
+    }
+    return hits;
+  });
+  expect(onControls).toBe(0);
+});
+
+/** REGRESSION: rebuilding the list each time someone came or went dropped the focus. */
+test('the list keeps its place while the cast changes', async ({ page }) => {
+  await seekTo(page, 1200);
+  const row = page.locator('.legend__item', { hasText: 'Japan' });
+  await row.focus();
+  await page.evaluate(() => {
+    // From the window, so that the focus stays on the row.
+    for (let i = 0; i < 12; i++) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    }
+  });
+  await expect(page.locator('#year-value')).toHaveText('1320 CE');
+  await expect(row).toBeFocused();
+});
+
+test('the list says when there is more below', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 620 });
+  await seekTo(page, 2020);
+  const list = page.locator('#legend');
+  await expect(list).toHaveClass(/legend--more/);
+  // The heading of the region in view stays put at the top.
+  await list.evaluate((el) => { el.scrollTop = 220; });
+  const top = (await list.boundingBox())!.y;
+  const heading = page.locator('.legend__region[aria-label="Europe"] .legend__heading');
+  expect(Math.abs((await heading.boundingBox())!.y - top)).toBeLessThan(2);
+  await list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await expect(list).not.toHaveClass(/legend--more/);
+});
+
 /** Crowded emblems shrink to dots instead of burying one another. */
 for (const width of [390, 1440]) {
   test(`emblems do not pile up at ${width}px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await seekTo(page, 1200);
+    await settled(page);
     const emblems = await page.locator('.civ-badge:visible:not(.civ-badge--dot) .civ-badge__img')
       .evaluateAll((els) => els.map((el) => {
         const r = el.getBoundingClientRect();

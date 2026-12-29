@@ -14,7 +14,9 @@ import { SECONDS_PER_PASS, TimeScale, eraAt, formatYear } from './core/timescale
 import { createViewStore, type Camera, type ViewState } from './core/store';
 import { EventIndex, buildOverrides } from './core/eventState';
 import { loadDataset, type LoadedData } from './data/loader';
-import { MapProjection, clampCamera } from './geo/projection';
+import type { Region } from './data/schema';
+import { Flight } from './geo/flight';
+import { MAX_ZOOM, MIN_ZOOM, MapProjection, clampCamera, fitCamera, zoomAt } from './geo/projection';
 import { Basemap, DARK_THEME } from './geo/basemap';
 import { anchorAt } from './geo/territory';
 import { buildScene, type SceneItem } from './geo/scene';
@@ -34,6 +36,12 @@ import { attachMapControls } from './ui/mapControls';
 
 /** Vite injects the Pages base path here; assets must be requested relative to it. */
 const BASE = import.meta.env.BASE_URL;
+
+const WORLD: Camera = { scale: MIN_ZOOM, x: 0, y: 0 };
+/** How much one press of a zoom button, one key or one double tap zooms by. */
+const STEP = 2;
+/** Tapping a crowd has to open it up in one go. */
+const CROWD_STEP = 3;
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -87,6 +95,8 @@ async function main() {
   const yearValue = el('year-value');
   const eraLabel = el('era-label');
   const legendCount = el('legend-count');
+  const zoomIn = el<HTMLButtonElement>('zoom-in');
+  const zoomOut = el<HTMLButtonElement>('zoom-out');
   const inspector = new Inspector(el('inspector'), BASE);
   const banner = new EventBanner(el('event-banner'));
   const legendPanel = togglePanel(el('legend-toggle'), el('legend'), 'legend--open');
@@ -94,6 +104,7 @@ async function main() {
     ...focusCallbacks,
     // On small screens the list covers the map, so choosing from it closes it.
     onSelect: (id) => { focusCallbacks.onSelect(id); legendPanel.close(); },
+    onRegion: (region) => { legendPanel.close(); zoomToRegion(region); },
   });
 
   const timeline = new Timeline({
@@ -113,18 +124,36 @@ async function main() {
   setupPlayButton();
   setupSpeedSelect();
 
-  attachKeyboard(clock, () => {
-    // One press undoes one thing, the topmost first.
-    if (creditsPanel.close() || legendPanel.close()) return;
-    view.set({ selectedId: null });
-    requestRender();
+  const viewport = () => ({ width: stage.width, height: stage.height });
+  const flight = new Flight({
+    camera: () => view.get().camera,
+    onCamera: moveCamera,
+    still: () => reducedMotion.matches,
+  });
+  setupZoomButtons();
+
+  attachKeyboard(clock, {
+    onEscape: () => {
+      // One press undoes one thing, the topmost first.
+      if (creditsPanel.close() || legendPanel.close()) return;
+      view.set({ selectedId: null });
+      requestRender();
+    },
+    onZoom: zoomStep,
+    onWorld: () => flight.to(WORLD),
   });
 
   attachMapControls({
     root: stage.root,
-    viewport: () => ({ width: stage.width, height: stage.height }),
+    viewport,
     camera: () => view.get().camera,
-    onCamera: moveCamera,
+    onCamera: (camera) => { flight.cancel(); moveCamera(camera); },
+    onDoubleTap: (point) => zoomOnto(point, STEP),
+    onFinger: (point) => {
+      if (view.get().camera.scale >= MAX_ZOOM || !labels.isCrowded(point)) return false;
+      zoomOnto(point, CROWD_STEP);
+      return true;
+    },
     onHover: (point) => {
       const id = point && pick(point);
       if (id !== view.get().hoveredId) focusCallbacks.onHover(id);
@@ -143,13 +172,48 @@ async function main() {
 
   /** Move the camera, favouring speed until it stops moving. */
   function moveCamera(camera: Camera): void {
-    const next = clampCamera(camera, { width: stage.width, height: stage.height });
+    const next = clampCamera(camera, viewport());
     view.set({ camera: next });
+    zoomIn.setAttribute('aria-disabled', String(next.scale >= MAX_ZOOM));
+    zoomOut.setAttribute('aria-disabled', String(next.scale <= MIN_ZOOM));
     // Zoomed right out there is nowhere to pan to, so do not offer the hand.
     stage.root.classList.toggle('stage--zoomed', next.scale > 1);
     clearTimeout(settleTimer);
     settleTimer = setTimeout(() => { settleTimer = undefined; requestRender(); }, CAMERA_SETTLE_MS);
     requestRender();
+  }
+
+  /** Zoom by a factor while a place on screen stays where it is. */
+  function zoomOnto(point: [number, number], factor: number): void {
+    flight.to(clampCamera(zoomAt(flight.destination, viewport(), point, factor), viewport()));
+  }
+
+  /** One press of a zoom button or key: about the selection, or else the middle. */
+  function zoomStep(direction: 1 | -1): void {
+    const { selectedId } = view.get();
+    const anchor = scene.find((s) => s.civ.id === selectedId)?.anchor;
+    // A selection may have been dragged out of view. Zooming about it would then
+    // push the map away from what is being looked at.
+    const at = anchor && projection.project(anchor);
+    const inView = at && at[0] >= 0 && at[1] >= 0 && at[0] <= stage.width && at[1] <= stage.height;
+    zoomOnto(inView ? at : [stage.width / 2, stage.height / 2], STEP ** direction);
+  }
+
+  /** Frame a region's civilizations; from there, go back to the whole world. */
+  function zoomToRegion(region: Region): void {
+    const points = scene.filter((s) => s.civ.region === region)
+      .flatMap((s) => { const p = projection.project(s.anchor); return p ? [p] : []; });
+    const listWidth = legendCovers() ? el('legend').getBoundingClientRect().right : 0;
+    const target = fitCamera(view.get().camera, viewport(), points, listWidth);
+    const here = flight.destination;
+    const already = Math.abs(here.scale - target.scale) < 0.01
+      && Math.hypot(here.x - target.x, here.y - target.y) < 2;
+    flight.to(already ? WORLD : target);
+  }
+
+  /** On wide screens the list stays open on top of the map's left edge. */
+  function legendCovers(): boolean {
+    return getComputedStyle(el('legend-toggle')).display === 'none';
   }
 
   /** Coalesce redraw requests so several interactions in one frame draw once. */
@@ -177,12 +241,12 @@ async function main() {
     const year = clock.year;
     const state = view.get();
 
-    const viewport = { width: stage.width, height: stage.height };
-    projection.update(viewport, state.camera);
+    const size = viewport();
+    projection.update(size, state.camera);
     stage.clearDynamic();
 
     const moving = settleTimer !== undefined;
-    basemap.draw(stage.layers.basemap, state.camera, viewport, moving);
+    basemap.draw(stage.layers.basemap, state.camera, size, moving);
 
     scene = buildScene(visibleIndex.at(year), year);
     const activeEvents = eventIndex.activeAt(year);
@@ -192,7 +256,7 @@ async function main() {
 
     drawTerritories(
       stage.layers.territory, projection, scene, year, overrides, focusId,
-      () => basemap.clipToLand(stage.layers.territory, state.camera, viewport, moving),
+      () => basemap.clipToLand(stage.layers.territory, state.camera, size, moving),
     );
 
     drawEvents(
@@ -238,6 +302,11 @@ async function main() {
       icon.setAttribute('d', clock.playing ? PAUSE : PLAY);
       button.setAttribute('aria-label', clock.playing ? 'Pause' : 'Play');
     });
+  }
+
+  function setupZoomButtons(): void {
+    zoomIn.addEventListener('click', () => zoomStep(1));
+    zoomOut.addEventListener('click', () => zoomStep(-1));
   }
 
   function setupSpeedSelect(): void {

@@ -6,7 +6,15 @@ const TAKES_ALL_KEYS = 'input, select, textarea';
 /** Elements that space already presses. */
 const PRESSED_BY_SPACE = 'button, a, summary, [role="button"]';
 
-export function attachKeyboard(clock: Clock, onEscape: () => void): void {
+export interface KeyboardActions {
+  onEscape: () => void;
+  /** Zoom one step in or out. */
+  onZoom: (direction: 1 | -1) => void;
+  /** Zoom out to the whole world. */
+  onWorld: () => void;
+}
+
+export function attachKeyboard(clock: Clock, actions: KeyboardActions): void {
   window.addEventListener('keydown', (ev) => {
     // Something focused already used this key, or it belongs to the browser
     // (Alt+Left is Back).
@@ -24,7 +32,10 @@ export function attachKeyboard(clock: Clock, onEscape: () => void): void {
       case 'ArrowRight': clock.step(years); break;
       case 'Home': clock.seek(clock.start); break;
       case 'End': clock.seek(clock.end); break;
-      case 'Escape': onEscape(); break;
+      case '+': case '=': actions.onZoom(1); break;
+      case '-': case '_': actions.onZoom(-1); break;
+      case '0': actions.onWorld(); break;
+      case 'Escape': actions.onEscape(); break;
       default: return;
     }
     ev.preventDefault();
