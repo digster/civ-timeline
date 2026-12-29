@@ -144,7 +144,7 @@ function validateCiv(
   raw: unknown, path: string, seen: Set<string>, tlStart: number, tlEnd: number,
 ): Civilization {
   if (!isObject(raw)) fail(path, 'expected an object');
-  const { id, name, region, start, end, color, media, summary, territory } = raw;
+  const { id, name, region, start, end, color, media, summary, territory, holdings } = raw;
 
   if (typeof id !== 'string' || id.length === 0) fail(path, 'id must be a non-empty string');
   if (seen.has(id)) fail(path, `duplicate civilization id "${id}"`);
@@ -170,13 +170,37 @@ function validateCiv(
     fail(`${path}.media.src`, 'must be a non-empty string');
   }
 
+  validateTerritory(territory, `${path}.territory`);
+
+  if (holdings !== undefined) {
+    if (!Array.isArray(holdings)) fail(`${path}.holdings`, 'expected an array');
+    holdings.forEach((h: unknown, i) => {
+      const hp = `${path}.holdings[${i}]`;
+      if (!isObject(h)) fail(hp, 'expected an object');
+      if (typeof h.name !== 'string' || h.name.length === 0) fail(`${hp}.name`, 'must be a non-empty string');
+      if (typeof h.start !== 'number' || typeof h.end !== 'number' || h.end <= h.start) {
+        fail(hp, `"${h.name}" needs a start and a later end`);
+      }
+      // Outside its owner's lifespan a holding is simply never drawn.
+      if (h.start < start || h.end > end) {
+        fail(hp, `"${h.name}" ${h.start}..${h.end} falls outside its owner's lifespan ${start}..${end}`);
+      }
+      validateTerritory(h.territory, `${hp}.territory`);
+    });
+  }
+
+  return raw as unknown as Civilization;
+}
+
+/** Keyframes in order, made of rings in range. */
+function validateTerritory(territory: unknown, path: string): void {
   if (!Array.isArray(territory) || territory.length === 0) {
-    fail(`${path}.territory`, 'must have at least one keyframe');
+    fail(path, 'must have at least one keyframe');
   }
 
   let prevYear = -Infinity;
   territory.forEach((kf, i) => {
-    const kp = `${path}.territory[${i}]`;
+    const kp = `${path}[${i}]`;
     if (!isObject(kf)) fail(kp, 'expected an object');
     if (typeof kf.year !== 'number') fail(`${kp}.year`, 'must be a number');
     if (kf.year <= prevYear) fail(`${kp}.year`, `keyframes must ascend (${kf.year} follows ${prevYear})`);
@@ -199,8 +223,6 @@ function validateCiv(
       });
     });
   });
-
-  return raw as unknown as Civilization;
 }
 
 function validateEvent(

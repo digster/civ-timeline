@@ -16,7 +16,7 @@
  * crisp accurate outlines would imply a precision the historical record does
  * not support. These read as "roughly here, roughly this big".
  */
-import type { LonLat, Ring, Keyframe } from '../src/data/schema';
+import type { Holding, LonLat, Ring, Keyframe } from '../src/data/schema';
 
 /** Every generated ring has this many vertices, guaranteeing morphability. */
 export const VERTICES = 28;
@@ -109,4 +109,26 @@ export function growing(
 ): Keyframe[] {
   return steps.map((s) =>
     kf(s.year, blob(lon, lat, s.rx, s.ry, { ...opts, rotate: s.rotate ?? opts.rotate })));
+}
+
+/** One outline of a holding: `[year, lon, lat, rx, ry, rotate?]`. */
+type HoldingStep = [year: number, lon: number, lat: number, rx: number, ry: number, rotate?: number];
+
+/**
+ * A colony or distant province. Give the years it was held, then its outline at
+ * one or more dates; the centre may move, as British India did from Bengal.
+ *
+ * Remember that radii are distances, not degrees of longitude: one unit is about
+ * 111 km in either direction, wherever on the globe the holding is. The coast is
+ * cut out later, so outlines may spill into the sea but should avoid spilling
+ * onto a neighbour's shore.
+ */
+export function holding(name: string, start: number, end: number, ...steps: HoldingStep[]): Holding {
+  // The same seed throughout keeps the outline recognisable as it grows.
+  const seed = [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+  return {
+    name, start, end,
+    territory: steps.map(([year, lon, lat, rx, ry, rotate = 0]) =>
+      kf(year, blob(lon, lat, rx, ry, { rotate, seed, irregularity: 0.18 }))),
+  };
 }

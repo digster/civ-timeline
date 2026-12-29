@@ -7,16 +7,16 @@
  */
 import type { MappedCivilization } from '../core/lifecycle';
 import type { LonLat } from '../data/schema';
-import { anchorAt, ringsArea, shapesAt, type RenderShape } from './territory';
+import { anchorAt, lifecycleAlpha, ringsArea, shapesAt, type RenderShape } from './territory';
 
 export interface SceneItem {
   civ: MappedCivilization;
   shapes: RenderShape[];
-  /** Combined opacity of the shapes. */
+  /** Opacity of the civilization as a whole. */
   alpha: number;
   /** Where the badge sits and events are drawn from. */
   anchor: LonLat;
-  /** Approximate area, for deciding who gives way to whom. */
+  /** Approximate total area, for deciding who gives way to whom. */
   size: number;
 }
 
@@ -32,9 +32,9 @@ export function buildScene(civs: readonly MappedCivilization[], year: number): S
     items.push({
       civ,
       shapes,
-      alpha: shapes.reduce((sum, s) => sum + s.alpha, 0),
+      alpha: lifecycleAlpha(civ, year),
       anchor: anchorAt(civ, year),
-      size: Math.max(...shapes.map((s) => ringsArea(s.rings))),
+      size: shapes.reduce((sum, s) => sum + ringsArea(s.rings), 0),
     });
   }
   return items.sort((a, b) => b.size - a.size);

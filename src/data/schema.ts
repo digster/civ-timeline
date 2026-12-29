@@ -64,6 +64,17 @@ export interface Keyframe {
   rings: Ring[];
 }
 
+/**
+ * A land held apart from the heartland: a colony or a distant province. It has
+ * dates of its own, because these were won and lost while the state lived on.
+ */
+export interface Holding {
+  name: string;
+  start: number;
+  end: number;
+  territory: Keyframe[];
+}
+
 /** Attribution for a Wikimedia Commons source file. */
 export interface Credit {
   /** Exact Commons file title, e.g. "File:Standard of Ur - War.jpg". */
@@ -145,8 +156,15 @@ export interface Civilization {
   media: Media;
   /** One or two sentences shown in the inspector panel. */
   summary: string;
-  /** Sorted ascending by year. Must contain at least one entry. */
+  /** The heartland. Sorted ascending by year, with at least one entry. */
   territory: Keyframe[];
+  /** Lands elsewhere, if it had any. */
+  holdings?: Holding[];
+  /**
+   * True where the territory IS the sea, such as the Polynesian voyaging world.
+   * Everyone else's land is clipped to the coastline.
+   */
+  maritime?: boolean;
 }
 
 /** An age band drawn behind the timeline track. */

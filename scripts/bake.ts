@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { allCivilizations, eras, events } from '../data/index';
 import { quantizeRing } from '../data/geometry';
 import { civColor } from '../src/render/palette';
-import { SCHEMA_VERSION, type Civilization, type Dataset, type Media } from '../src/data/schema';
+import { SCHEMA_VERSION, type Civilization, type Dataset, type Keyframe, type Media } from '../src/data/schema';
 
 const ROOT = process.cwd();
 const PINNED = join(ROOT, 'data', 'media.pinned.json');
@@ -62,6 +62,10 @@ function resolveMedia(civId: string, pinned: Map<string, PinnedEntry>): Media {
   return { kind: 'emblem', src: `media/emblems/${civId}.svg` };
 }
 
+/** Round to ~1 km, which roughly halves the file and is invisible at map scale. */
+const quantize = (frames: Keyframe[]): Keyframe[] =>
+  frames.map((kf) => ({ year: kf.year, rings: kf.rings.map((r) => quantizeRing(r, 2)) }));
+
 export function bakeDataset(): Dataset {
   const pinned = loadPinned();
 
@@ -81,10 +85,11 @@ export function bakeDataset(): Dataset {
       color: civColor(src.region, n),
       media: resolveMedia(src.id, pinned),
       summary: src.summary,
-      territory: src.territory.map((kf) => ({
-        year: kf.year,
-        rings: kf.rings.map((r) => quantizeRing(r, 2)),
-      })),
+      territory: quantize(src.territory),
+      ...(src.holdings && {
+        holdings: src.holdings.map((h) => ({ ...h, territory: quantize(h.territory) })),
+      }),
+      ...(src.maritime && { maritime: true }),
     };
   });
 

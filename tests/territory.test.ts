@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  bracket, isMorphable, lerpRings, shapesAt, lifecycleAlpha, centroid, smoothstep,
+  anchorAt, bracket, isMorphable, lerpRings, shapesAt, lifecycleAlpha, centroid, smoothstep,
 } from '../src/geo/territory';
 import type { Civilization, Keyframe } from '../src/data/schema';
 import { makeCiv, mapped, square } from './fixtures';
@@ -149,5 +149,36 @@ describe('smoothstep', () => {
     expect(smoothstep(-1)).toBe(0);
     expect(smoothstep(2)).toBe(1);
     expect(smoothstep(0.5)).toBeCloseTo(0.5, 6);
+  });
+});
+
+describe('holdings', () => {
+  const colony = (start: number, end: number) => ({
+    name: 'Colony', start, end, territory: [{ year: start, rings: [[[80, 20], [80, 30], [90, 30], [90, 20]]] as Keyframe['rings'] }],
+  });
+
+  it('draws a distant land only between its own dates', () => {
+    const c = civ({ holdings: [colony(-700, -300)] });
+    expect(shapesAt(c, -800)).toHaveLength(1);
+    expect(shapesAt(c, -500)).toHaveLength(2);
+    expect(shapesAt(c, -200)).toHaveLength(1);
+  });
+
+  it('fades a land in and out as it is won and lost', () => {
+    const c = civ({ holdings: [colony(-700, -300)] });
+    expect(shapesAt(c, -697)[1].alpha).toBeLessThan(0.5);
+    expect(shapesAt(c, -500)[1].alpha).toBe(1);
+    expect(shapesAt(c, -303)[1].alpha).toBeLessThan(0.5);
+  });
+
+  it('keeps a land held to the last until the civilization itself goes', () => {
+    const c = civ({ holdings: [colony(-700, 0)] });
+    const [home, away] = shapesAt(c, -5);
+    expect(away.alpha).toBe(home.alpha);
+  });
+
+  it('keeps the badge at home', () => {
+    const c = civ({ holdings: [colony(-700, -300)] });
+    expect(anchorAt(c, -500)).toEqual(anchorAt(civ(), -500));
   });
 });

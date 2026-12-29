@@ -20,7 +20,7 @@
  * Authoring guideline: keep vertex counts stable across a civilization's
  * keyframes so tier 1 applies. Tier 2 is the safety net, not the target.
  */
-import type { Civilization, Keyframe, LonLat, Ring } from '../data/schema';
+import type { Civilization, Holding, Keyframe, LonLat, Ring } from '../data/schema';
 import type { Exit, MappedCivilization } from '../core/lifecycle';
 
 /** A shape ready to draw, with the alpha and scale it should be drawn at. */
@@ -193,12 +193,31 @@ export function lifecycleAlpha(civ: MappedCivilization, year: number): number {
 /**
  * Produce the drawable shapes for a civilization at `year`.
  *
- * Returns an empty array when it is not on the map, one shape when morphing or
- * resting on a keyframe, and two shapes mid cross-dissolve.
+ * Returns an empty array when it is not on the map. The heartland is one shape
+ * when morphing or resting on a keyframe and two mid cross-dissolve; each
+ * holding adds its own after it.
  */
 export function shapesAt(civ: MappedCivilization, year: number): RenderShape[] {
   const alpha = lifecycleAlpha(civ, year);
-  return alpha <= 0 ? [] : interpolate(civ.territory, year, alpha);
+  if (alpha <= 0) return [];
+
+  const shapes = interpolate(civ.territory, year, alpha);
+  for (const holding of civ.holdings ?? []) {
+    const held = holdingAlpha(holding, civ, year);
+    if (held > 0) shapes.push(...interpolate(holding.territory, year, alpha * held));
+  }
+  return shapes;
+}
+
+/** Years over which a holding fades in when won and out when lost. */
+export const HOLDING_FADE = 12;
+
+function holdingAlpha({ start, end }: Holding, civ: Civilization, year: number): number {
+  const fade = Math.min(HOLDING_FADE, (end - start) / 2);
+  // Held from the very start, or to the very end, it shares its owner's fade.
+  const rising = start <= civ.start ? 1 : smoothstep((year - start) / fade);
+  const falling = end >= civ.end ? 1 : smoothstep((end - year) / fade);
+  return Math.min(rising, falling);
 }
 
 /** Shapes at `year` regardless of lifespan, clamped to the authored keyframes. */
@@ -228,7 +247,7 @@ function interpolate(frames: Keyframe[], year: number, alpha: number): RenderSha
 
 /**
  * Representative map position for a civilization (for emblems, labels and event
- * marks). Always answers: outside its lifespan this is the last known position,
+ * marks): the middle of its heartland, wherever else it holds land. Always answers: outside its lifespan this is the last known position,
  * because an event outlives the civilization it destroys and still needs
  * somewhere to be drawn.
  */

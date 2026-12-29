@@ -172,14 +172,18 @@ async function main() {
     projection.update(viewport, state.camera);
     stage.clearDynamic();
 
-    basemap.draw(stage.layers.basemap, state.camera, viewport, settleTimer !== undefined);
+    const moving = settleTimer !== undefined;
+    basemap.draw(stage.layers.basemap, state.camera, viewport, moving);
 
     scene = buildScene(visibleIndex.at(year), year);
     const activeEvents = eventIndex.activeAt(year);
     const overrides = buildOverrides(activeEvents, (id) => byId.get(id), year);
     const focusId = focusOf(state);
 
-    drawTerritories(stage.layers.territory, projection, scene, year, overrides, focusId);
+    drawTerritories(
+      stage.layers.territory, projection, scene, year, overrides, focusId,
+      () => basemap.clipToLand(stage.layers.territory, state.camera, viewport, moving),
+    );
 
     drawEvents(
       stage.layers.events, projection, activeEvents,

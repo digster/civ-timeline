@@ -39,11 +39,14 @@ export class Basemap {
   private land: LandFeature | null = null;
   private outlines: Outlines | null = null;
   private readonly picture: CameraRaster;
+  /** The land alone, for cutting territories off at the coast. */
+  private readonly landMask: CameraRaster;
   /** The camera the target canvas currently shows, or null if it is stale. */
   private shown: Camera | null = null;
 
   constructor(private readonly theme: BasemapTheme) {
     this.picture = new CameraRaster((ctx, zoom) => this.paint(ctx, zoom));
+    this.landMask = new CameraRaster((ctx) => { if (this.outlines) ctx.fill(this.outlines.land); });
   }
 
   /** Fetch the vendored TopoJSON and convert the `land` object to GeoJSON. */
@@ -70,6 +73,7 @@ export class Basemap {
       land: projection.toPath2D(this.land),
     };
     this.picture.reset(viewport, dpr);
+    this.landMask.reset(viewport, dpr);
     this.shown = null;
   }
 
@@ -82,8 +86,16 @@ export class Basemap {
     // The globe does not fill the canvas, so the old picture has to be wiped or
     // its coastlines remain visible outside the new one.
     ctx.clearRect(0, 0, viewport.width, viewport.height);
-    this.picture.draw(ctx, camera, moving);
+    ctx.drawImage(this.picture.image(camera, moving), 0, 0, viewport.width, viewport.height);
     this.shown = this.picture.isSharpAt(camera) ? camera : null;
+  }
+
+  /** Erase everything on `ctx` that is not on land. */
+  clipToLand(ctx: CanvasRenderingContext2D, camera: Camera, viewport: Viewport, moving: boolean): void {
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(this.landMask.image(camera, moving), 0, 0, viewport.width, viewport.height);
+    ctx.restore();
   }
 
   private paint(ctx: CanvasRenderingContext2D, zoom: number): void {

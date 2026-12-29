@@ -33,6 +33,8 @@ export function cameraDelta(from: Camera, to: Camera, viewport: Viewport): { k: 
 export class CameraRaster {
   private sharp: { canvas: HTMLCanvasElement; camera: Camera } | null = null;
   private overview: HTMLCanvasElement | null = null;
+  /** Scratch canvas the two above are combined on while the camera moves. */
+  private moving: HTMLCanvasElement | null = null;
   private viewport: Viewport = { width: 0, height: 0 };
   private dpr = 1;
 
@@ -47,25 +49,29 @@ export class CameraRaster {
   reset(viewport: Viewport, dpr: number): void {
     this.sharp = null;
     this.overview = null;
+    this.moving = null;
     this.viewport = viewport;
     this.dpr = dpr;
   }
 
   /**
-   * Draw onto `ctx`, which must already be scaled to CSS pixels. The caller
-   * clears: this may be composited with whatever is there.
+   * The picture for a camera, as one image the size of the viewport. Pass
+   * `moving` while a gesture is in progress to trade sharpness for speed.
    */
-  draw(ctx: CanvasRenderingContext2D, camera: Camera, moving: boolean): void {
+  image(camera: Camera, moving: boolean): HTMLCanvasElement {
     if (!this.isSharpAt(camera) && (!moving || !this.sharp)) {
       this.sharp = { canvas: this.render(camera, this.dpr), camera };
     }
-    if (this.isSharpAt(camera)) {
-      this.blit(ctx, this.sharp!.canvas, camera, camera);
-      return;
-    }
+    if (this.isSharpAt(camera)) return this.sharp!.canvas;
+
     this.overview ??= this.render(REST, 1);
+    this.moving ??= this.blank(this.dpr);
+    const ctx = this.moving.getContext('2d')!;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.viewport.width, this.viewport.height);
     this.blit(ctx, this.overview, REST, camera);
     this.blit(ctx, this.sharp!.canvas, this.sharp!.camera, camera);
+    return this.moving;
   }
 
   private blit(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, from: Camera, to: Camera): void {
@@ -73,10 +79,15 @@ export class CameraRaster {
     ctx.drawImage(canvas, x, y, this.viewport.width * k, this.viewport.height * k);
   }
 
-  private render(camera: Camera, dpr: number): HTMLCanvasElement {
+  private blank(dpr: number): HTMLCanvasElement {
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.floor(this.viewport.width * dpr));
     canvas.height = Math.max(1, Math.floor(this.viewport.height * dpr));
+    return canvas;
+  }
+
+  private render(camera: Camera, dpr: number): HTMLCanvasElement {
+    const canvas = this.blank(dpr);
     const ctx = canvas.getContext('2d');
     if (!ctx) return canvas;
     const { k, x, y } = cameraDelta(REST, camera, this.viewport);

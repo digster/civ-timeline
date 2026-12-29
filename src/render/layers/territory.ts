@@ -12,7 +12,7 @@ import { tremble, type CivOverride } from '../../core/eventState';
 import type { Ring } from '../../data/schema';
 import type { MapProjection } from '../../geo/projection';
 import type { SceneItem } from '../../geo/scene';
-import { centroid, toGeometry } from '../../geo/territory';
+import { centroid, toGeometry, type RenderShape } from '../../geo/territory';
 import { rgba, mixHex } from '../palette';
 
 export interface TerritoryStyle {
@@ -36,7 +36,27 @@ export function drawTerritories(
   year: number,
   overrides: ReadonlyMap<string, CivOverride>,
   focusId: string | null,
+  /** Erases whatever has been painted so far outside the coastline. */
+  clipToLand: () => void,
   style: TerritoryStyle = DEFAULT_TERRITORY_STYLE,
+): void {
+  // Outlines are loose shapes that spill into the sea, so land powers go first,
+  // are cut to the coast together, and the seafarers are then drawn on top.
+  const paint = (items: readonly SceneItem[]) =>
+    paintScene(ctx, projection, items, year, overrides, focusId, style);
+  paint(scene.filter((item) => !item.civ.maritime));
+  clipToLand();
+  paint(scene.filter((item) => item.civ.maritime));
+}
+
+function paintScene(
+  ctx: CanvasRenderingContext2D,
+  projection: MapProjection,
+  scene: readonly SceneItem[],
+  year: number,
+  overrides: ReadonlyMap<string, CivOverride>,
+  focusId: string | null,
+  style: TerritoryStyle,
 ): void {
   for (const { civ, shapes } of scene) {
     const override = overrides.get(civ.id);
@@ -48,7 +68,7 @@ export function drawTerritories(
     // clearly without hiding the surrounding political context.
     const focusDim = focusId && focusId !== civ.id ? 0.32 : 1;
 
-    for (const shape of shapes) {
+    for (const shape of mergeEqual(shapes)) {
       const alpha = shape.alpha * (override?.alphaScale ?? 1) * focusDim;
       if (alpha <= 0.004) continue;
 
@@ -80,6 +100,21 @@ export function drawTerritories(
       ctx.restore();
     }
   }
+}
+
+/**
+ * Combine shapes that are drawn alike. The fill is translucent, so neighbouring
+ * provinces of one state would otherwise show a darker seam where they overlap;
+ * as a single path their union is filled once.
+ */
+function mergeEqual(shapes: readonly RenderShape[]): RenderShape[] {
+  const merged: RenderShape[] = [];
+  for (const shape of shapes) {
+    const alike = merged.find((m) => m.alpha === shape.alpha && m.scale === 1 && shape.scale === 1);
+    if (alike) alike.rings = [...alike.rings, ...shape.rings];
+    else merged.push({ ...shape });
+  }
+  return merged;
 }
 
 /**
