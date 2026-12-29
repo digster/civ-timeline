@@ -25,6 +25,8 @@ migrate and collapse across five and a half thousand years.
   and a short summary.
 - **Readable in a crowd**: emblems shrink and slide aside for one another, and a
   region's heading in the list zooms to it.
+- **Major only**: a switch at the top of the list leaves out lesser states, along with
+  events in which no major civilization took part.
 - **Works on phones**, with pinch zoom, and from the keyboard.
 
 ## Quick start
@@ -138,6 +140,13 @@ break since before 1800, such as Denmark and Portugal, both Koreas, and living p
 such as the Māori. There are some two hundred countries, too many to tell apart at
 this scale; below 0.2% a country would vanish beneath its own badge. A rule seemed
 fairer than a choice. Outlines show who governed a place, not who claims it.
+
+The **Major only** filter keeps 121 of the 241. A civilization counts as major on any
+one of three grounds: at its height it held some 3 million km², about as much as India
+today; it is on the map now with at least 1% of the world's people or 2% of its land;
+or it mattered far beyond its size. The first two are measured. The third is a
+judgement, so `data/major.ts` gives a reason for each name on it. Change that file to
+draw the line elsewhere.
 
 For earlier history the aim is that no great heartland goes dark for long: a test
 fails if places such as Rome, Delhi or the Yellow River are left without a state for

@@ -42,3 +42,7 @@ docs, and the GitHub Pages workflow.
 ## 2026-12-29 — Work on what is left
 
 - work on the things from what's left. (Norway, Finland, Peru and Chile blank today; the medieval Balkans; Europe a cluster of dots around 1500, above all on a phone; the 50-row list on a short screen; playback on a low-end phone.)
+
+## 2026-12-29 — Filter for major civilizations
+
+- Also add a filter to not show the non major civilizations.

@@ -210,6 +210,14 @@ States that arose after 1776 live in `data/civilizations/modern-states.ts`, what
 their region. Which ones is decided by the rule at the top of that file, not by
 taste: to add one, change the rule.
 
+Whether the "Major only" filter keeps an entry is decided in `data/major.ts`, never on
+the entry itself, and baked in as `major: true`. `tests/major.test.ts` measures every
+outline: a new empire of 3 million km² fails the test until it is listed, or excused
+with a reason. The filter works on the cast of a frame before the scene is built, so
+drawing, labels, picking and the list all follow from one line in `render()`. Events
+stay if any actor is major, which also keeps every event that ends a major civilization;
+without it, that civilization would linger past its last year unexplained.
+
 For earlier periods, `tests/dataset.test.ts` lists heartlands that must never go dark
 for more than 120 years. A gap there usually means a missing state, or a missing
 province of one that exists: Rome once lacked Egypt, and the Mongols lacked Persia.
