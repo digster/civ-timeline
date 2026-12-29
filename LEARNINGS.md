@@ -119,3 +119,16 @@ still when it did not.
 which breaks tooling that expects `/`. `npm run dev` sets `BASE_PATH=/`;
 production sets it to the repo name. Getting this wrong 404s every asset on
 Pages while working perfectly in dev.
+
+## Colours by index are colours by luck
+
+Fanning hues out by position in a list looks distinct in the list and says nothing
+about the map, where the ones that matter are neighbours in space and time. Tang
+China and Japan came out 0.007 apart in OKLab, a third of what is noticeable. If
+things must be told apart, optimise for the pairs that actually meet, and measure it.
+
+## A build that is checked in must not depend on the last digit
+
+CI compares the committed dataset with a fresh bake. Any search or sort in the bake
+needs a margin on its comparisons, or a cosine that differs in its last digit between
+a Mac and Linux can flip a tie and fail the check.

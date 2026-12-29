@@ -2,8 +2,8 @@
  * Territory layer — the filled areas each civilization occupies.
  *
  * Redrawn every frame. Kept cheap by only considering civilizations alive at
- * the current year (see the loader's interval index): of ~110 civilizations,
- * only 10-25 are ever on screen at once.
+ * the current year (see the loader's interval index): of ~150 civilizations,
+ * only 10-45 are ever on screen at once.
  *
  * Every draw here goes through an explicit `Path2D` rather than the canvas
  * context's implicit current path — see geo/path2d.ts for why that matters.

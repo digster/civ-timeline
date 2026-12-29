@@ -16,7 +16,7 @@ src/             the application
 ```
 
 Content is **authored in TypeScript, baked into JSON**. Authoring in TS means
-the type checker catches mistakes across 110 civilizations before they ship;
+the type checker catches mistakes across 146 civilizations before they ship;
 baking to JSON means the browser parses one static file with no build-time
 coupling. The same validator (`src/data/loader.ts`) runs in both places, so a
 content error fails the build rather than the page.
@@ -51,7 +51,8 @@ before the first frame of its own downfall. `src/core/lifecycle.ts` derives a
 display window at load: a civilization finished off by an event stays at full
 strength until it, then fades with it (at most `AFTERLIFE` years past its end).
 Reaching either edge of the timeline is not a beginning or an end, so nothing
-fades there. The map uses `visibleIndex`; the legend uses `livingIndex` and so
+fades there. Fades are set in seconds of playback, not years, or a country founded
+in 1960 would still be appearing today. The map uses `visibleIndex`; the legend uses `livingIndex` and so
 only ever lists the living.
 
 ## Layers, and why they are split
@@ -173,7 +174,7 @@ CI fails if `public/` does not match what the sources bake to, so commit both.
 
 The validator rejects events that would draw nothing: an actor who is not alive in
 that year, a war, conquest or journey with only one end, or an animation that runs
-past the end of the timeline. Each would be invisible among 73 events, so they are
+past the end of the timeline. Each would be invisible among 83 events, so they are
 authoring errors rather than silent no-ops.
 
 Territories are clipped to the coastline, so outlines may spill generously into
@@ -182,6 +183,22 @@ the sea; what matters is not spilling onto someone else's shore. Set
 `holding(name, start, end, ...steps)`. Radii in `blob()` and `holding()` are
 distances (one unit is ~111 km), not degrees of longitude, and a positive `rotate`
 turns counter-clockwise.
+
+Land that changes hands goes in `data/lands.ts`. A colony and the country that
+follows it both spread the same entry, and since the ragged edge is seeded from the
+outline's final position, their borders match exactly.
+
+States that arose after 1776 live in `data/civilizations/modern-states.ts`, whatever
+their region. Which ones is decided by the rule at the top of that file, not by
+taste: to add one, change the rule, or have it carry on from a state already shown.
+If a badge would sit on top of a more deserving neighbour, give the entry a `seat`.
+
+### Colours
+
+Nobody picks colours, and adding a civilization may shift others in its region.
+`scripts/colors.ts` works out who is ever on the map with whom and who borders whom,
+then assigns shades so that neighbours clearly differ, also with deuteranopia, while
+each region keeps its own hue. `tests/colors.test.ts` holds it to that.
 
 ### Refreshing imagery
 
@@ -213,5 +230,8 @@ holds the images picked by hand where the search kept missing.
 | `src/core/eventState.ts` | Event timing envelope and per-civ overrides |
 | `src/geo/path2d.ts` | Why territories never use the implicit canvas path |
 | `scripts/bake.ts` | Sources to dataset; shared by the build and the tests |
+| `scripts/colors.ts` | Colours chosen by who shares the map |
+| `data/civilizations/modern-states.ts` | The rule for which modern countries appear |
+| `data/lands.ts` | Outlines shared by a colony and its successor |
 | `data/geometry.ts` | `blob()` — constant vertex count, clockwise winding |
 | `scripts/pin-media.ts` | The curation record for every image decision |

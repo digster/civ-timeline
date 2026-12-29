@@ -4,7 +4,7 @@ An animated world map of every major recorded civilization, from Sumer in
 3500 BCE to the modern age. Press play and watch empires rise, collide, convert,
 migrate and collapse across five and a half thousand years.
 
-**110 civilizations · 73 events · 11 world regions · no backend required**
+**146 civilizations and states · 83 events · 11 world regions · no backend required**
 
 ![The world in 1540 CE, as Spain conquers the Aztec and Inca empires](docs/atlas-1540.webp)
 
@@ -125,8 +125,11 @@ civilization brought down by an event stays on the map while that event plays, f
 at most 60 years. **The dates shown for every event and civilization are the true
 historical ones.**
 
-The last century is thin. The dataset models civilizations rather than modern
-nation-states, so most of today's countries are not on the map.
+Today's map shows every country with **at least 50 million people or 1% of the
+world's land** (World Bank figures), plus a few that carry on from an older state
+shown here. There are some two hundred countries, too many to tell apart at this
+scale, and a rule seemed fairer than a choice. Outlines show who governed a place,
+not who claims it.
 
 Where a civilization's real extent cannot be drawn as a single shape — the
 Polynesian triangle spans the antimeridian — it is centred on its core region
