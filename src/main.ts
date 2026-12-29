@@ -9,8 +9,8 @@
  */
 import './styles/main.css';
 
-import { Clock } from './core/clock';
-import { TimeScale, eraAt, formatYear } from './core/timescale';
+import { Clock, trackPace } from './core/clock';
+import { SECONDS_PER_PASS, TimeScale, eraAt, formatYear } from './core/timescale';
 import { createViewStore, type Camera, type ViewState } from './core/store';
 import { EventIndex, buildOverrides } from './core/eventState';
 import { loadDataset, type LoadedData } from './data/loader';
@@ -55,7 +55,7 @@ async function main() {
 
   // ---- Core state ----
   const scale = new TimeScale();
-  const clock = new Clock({ start: dataset.timeline.start, end: dataset.timeline.end });
+  const clock = new Clock({ ...dataset.timeline, pace: trackPace(scale, SECONDS_PER_PASS) });
   const view = createViewStore();
   const eventIndex = new EventIndex(dataset.events);
 

@@ -15,19 +15,22 @@ async function currentYear(page: Page): Promise<number> {
   return Number(v);
 }
 
-/** Count non-transparent pixels on a layer — proof that it actually painted. */
-async function paintedPixels(page: Page, layer: string): Promise<number> {
-  return page.evaluate((cls) => {
+/**
+ * Count non-transparent pixels on a layer — proof that it actually painted.
+ * Samples every `stride`th pixel, which is plenty for areas; pass 1 to be sure
+ * of catching a thin line.
+ */
+async function paintedPixels(page: Page, layer: string, stride = 40): Promise<number> {
+  return page.evaluate(([cls, step]) => {
     const canvas = document.querySelector<HTMLCanvasElement>(`.stage-layer--${cls}`);
     if (!canvas) return -1;
     const ctx = canvas.getContext('2d');
     if (!ctx) return -1;
     const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
     let n = 0;
-    // Sample every 40th pixel; exact counts are irrelevant, presence is not.
-    for (let i = 3; i < data.length; i += 4 * 40) if (data[i] > 8) n++;
+    for (let i = 3; i < data.length; i += 4 * step) if (data[i] > 8) n++;
     return n;
-  }, layer);
+  }, [layer, stride] as const);
 }
 
 /** Move the timeline to a multiple of ten years, using the scrubber's own keys. */
@@ -181,7 +184,7 @@ for (const [year, label] of [
   test(`draws the fall announced in ${Math.abs(year)} ${year < 0 ? 'BCE' : 'CE'}`, async ({ page }) => {
     await seekTo(page, year);
     await expect(page.locator('#event-banner')).toContainText(label);
-    await expect.poll(() => paintedPixels(page, 'events')).toBeGreaterThan(0);
+    await expect.poll(() => paintedPixels(page, 'events', 1)).toBeGreaterThan(20);
   });
 }
 

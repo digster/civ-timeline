@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { EventIndex, buildOverrides, envelope, tremble } from '../src/core/eventState';
-import { eraAt } from '../src/core/timescale';
+import { SECONDS_PER_PASS, TimeScale, eraAt } from '../src/core/timescale';
 import { prepare, validateDataset } from '../src/data/loader';
 import { anchorAt, shapesAt } from '../src/geo/territory';
 import type { CivEvent } from '../src/data/schema';
@@ -66,8 +66,8 @@ describe('buildOverrides', () => {
  * random while fading in and then froze solid for the main part of the war.
  */
 describe('tremble', () => {
-  /** Years that pass per 60fps frame at normal speed. */
-  const FRAME = 25 / 60;
+  /** Years that pass per 60fps frame in 1812, at normal speed. */
+  const FRAME = 8.75 / 60;
 
   it('moves smoothly from frame to frame, and keeps moving throughout', () => {
     for (let y = 1812; y < 1840; y += FRAME) {
@@ -119,6 +119,17 @@ describe('the authored events', () => {
     const last = data.visibleIndex.at(dataset.timeline.end);
     expect(last.map((c) => c.id)).toEqual(expect.arrayContaining(['russia', 'aboriginal-australia', 'maori']));
     for (const c of last) expect(shapesAt(c, dataset.timeline.end)[0].alpha, c.id).toBe(1);
+  });
+
+  /** So a battle in 1500 BCE reads as clearly as one in 1900 CE. */
+  it('gives every event a similar time on screen, whatever its century', () => {
+    const scale = new TimeScale();
+    for (const e of dataset.events) {
+      const track = scale.toFraction(e.year + e.visualDuration) - scale.toFraction(e.year);
+      const seconds = track * SECONDS_PER_PASS;
+      expect(seconds, e.id).toBeGreaterThan(2.8);
+      expect(seconds, e.id).toBeLessThan(7.5);
+    }
   });
 
   it('names an era for every year, including the last', () => {

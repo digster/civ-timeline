@@ -117,10 +117,11 @@ export const EVENT_TYPES: readonly EventType[] = [
  * A historical moment rendered as an animation.
  *
  * IMPORTANT — `visualDuration` is a *presentation* value, not history. The full
- * timeline spans ~5,500 years in ~4 minutes of playback, so one year is ~43ms:
- * a battle rendered at its true duration would be a single invisible frame.
- * Events therefore animate over an inflated span so they can be seen. The
- * inspector always shows the true `year`, so nothing misleading is asserted.
+ * timeline spans ~5,500 years in 4 minutes of playback, so a year lasts between
+ * 24 ms (Bronze Age) and 114 ms (today): a battle rendered at its true duration
+ * would be a few invisible frames. Events therefore animate over an inflated
+ * span so they can be seen. The event chip always shows the true `year`, so
+ * nothing misleading is asserted.
  */
 export interface CivEvent {
   id: string;

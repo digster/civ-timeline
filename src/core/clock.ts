@@ -8,21 +8,36 @@
  * history down.
  */
 
+import type { TimeScale } from './timescale';
+
 export type ClockListener = (year: number) => void;
+
+/** The year reached after playing on from `year` for some seconds. */
+export type Pace = (year: number, seconds: number) => number;
+
+/** The same number of years every second. */
+export const linearPace = (yearsPerSecond: number): Pace =>
+  (year, seconds) => year + seconds * yearsPerSecond;
+
+/**
+ * The same distance along the TRACK every second. The axis gives sparse eras
+ * fewer pixels per year than crowded ones, and this makes playback follow suit:
+ * it hurries through quiet millennia and takes its time where a lot happens.
+ */
+export const trackPace = (scale: TimeScale, secondsPerPass: number): Pace =>
+  (year, seconds) => scale.fromFraction(scale.toFraction(year) + seconds / secondsPerPass);
 
 export interface ClockOptions {
   start: number;
   end: number;
-  /** Timeline-years advanced per second of wall-clock at speed 1. */
-  yearsPerSecond?: number;
+  pace: Pace;
 }
 
 export class Clock {
   readonly start: number;
   readonly end: number;
-  /** Base rate in timeline-years per real second. */
-  yearsPerSecond: number;
 
+  private readonly pace: Pace;
   private _year: number;
   private _playing = false;
   private _speed = 1;
@@ -34,8 +49,7 @@ export class Clock {
   constructor(opts: ClockOptions) {
     this.start = opts.start;
     this.end = opts.end;
-    // ~5525 years / 25 yps = ~3.7 minutes for a full pass.
-    this.yearsPerSecond = opts.yearsPerSecond ?? 25;
+    this.pace = opts.pace;
     this._year = opts.start;
   }
 
@@ -114,7 +128,7 @@ export class Clock {
     const dtSeconds = Math.min((timestamp - this.lastTimestamp) / 1000, 0.1);
     this.lastTimestamp = timestamp;
 
-    const next = this._year + dtSeconds * this.yearsPerSecond * this._speed;
+    const next = this.pace(this._year, dtSeconds * this._speed);
 
     if (next >= this.end) {
       this._year = this.end;
@@ -134,18 +148,4 @@ export class Clock {
     this.pause();
     this.listeners.clear();
   }
-}
-
-/**
- * Pure advance helper, extracted so playback maths is testable without a DOM
- * or a real animation frame loop.
- */
-export function advanceYear(
-  year: number, dtSeconds: number, yearsPerSecond: number, speed: number,
-  start: number, end: number,
-): { year: number; ended: boolean } {
-  const next = year + dtSeconds * yearsPerSecond * speed;
-  if (next >= end) return { year: end, ended: true };
-  if (next < start) return { year: start, ended: false };
-  return { year: next, ended: false };
 }

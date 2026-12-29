@@ -5,9 +5,9 @@
  *
  * TIMING MODEL: an event begins at its true historical `year` and plays forward
  * over `visualDuration` timeline-years. That duration is a *presentation*
- * value — at ~43ms per year of playback a battle would be a single invisible
- * frame — so it is inflated purely for legibility. The true year is what the
- * inspector reports, so nothing false is asserted about the history.
+ * value — a year of playback lasts a few frames, so a battle would come and go
+ * unseen — and is inflated purely for legibility. The true year is what the event
+ * chip reports, so nothing false is asserted about the history.
  */
 import type { CivEvent } from '../data/schema';
 import { CONQUEST_HOLD, exitProgress, smoothstep } from '../geo/territory';

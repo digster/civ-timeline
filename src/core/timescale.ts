@@ -30,6 +30,9 @@ export const DEFAULT_SEGMENTS: readonly TimeSegment[] = [
   { start: 1500, end: 2025, weight: 0.25 },
 ] as const;
 
+/** How long an uninterrupted pass takes at normal speed: a minute per segment. */
+export const SECONDS_PER_PASS = 240;
+
 export class TimeScale {
   readonly segments: readonly TimeSegment[];
   readonly start: number;
