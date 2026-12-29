@@ -1,6 +1,6 @@
 /** China, Korea and Japan. */
 import type { CivSource } from '../types';
-import { growing } from '../geometry';
+import { blob, growing, holding, kf } from '../geometry';
 
 export const eastAsia: CivSource[] = [
   {
@@ -99,13 +99,20 @@ export const eastAsia: CivSource[] = [
     ], { seed: 581, irregularity: 0.2 }),
   },
   {
-    id: 'japan', name: 'Japan', region: 'east-asia', start: 250, end: 1868,
-    summary: 'From the Yamato court through Heian courtly culture to seven centuries of samurai rule, ending with two and a half centuries of deliberate isolation.',
-    territory: growing(137.0, 36.0, [
-      { year: 250, rx: 2.5, ry: 2.5 },
-      { year: 800, rx: 4.5, ry: 4.5 },
-      { year: 1600, rx: 5.5, ry: 5.5 },
-      { year: 1868, rx: 5.5, ry: 5.5 },
-    ], { seed: 591, rotate: 40, irregularity: 0.3 }),
+    id: 'japan', name: 'Japan', region: 'east-asia', start: 250, end: 2025,
+    summary: 'From the Yamato court through Heian courtly culture to seven centuries of samurai rule and two and a half of deliberate isolation, ended by the Meiji era’s rush to industry and empire.',
+    // The islands run south-west to north-east, and were gathered in that order.
+    territory: [
+      kf(250, blob(134.0, 34.5, 3.6, 1.8, { seed: 591, rotate: 10 })),
+      kf(800, blob(135.8, 35.4, 2.6, 6.6, { seed: 591, rotate: -52 })),
+      kf(1600, blob(136.5, 36.2, 2.8, 7.4, { seed: 591, rotate: -48 })),
+      kf(1870, blob(137.8, 38.0, 3.2, 9.4, { seed: 591, rotate: -42 })),
+      kf(2025, blob(137.8, 38.0, 3.2, 9.4, { seed: 591, rotate: -42 })),
+    ],
+    holdings: [
+      holding('Taiwan', 1895, 1945, [1895, 121.0, 23.7, 0.9, 1.7]),
+      holding('Korea', 1910, 1945, [1910, 127.7, 38.0, 2.4, 3.8]),
+      holding('Manchuria', 1932, 1945, [1932, 125.0, 45.5, 5.0, 4.8]),
+    ],
   },
 ];

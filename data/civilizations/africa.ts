@@ -62,11 +62,11 @@ export const africa: CivSource[] = [
   {
     id: 'swahili-coast', name: 'Swahili Coast', region: 'africa', start: 800, end: 1500,
     summary: 'A chain of city-states — Kilwa, Mombasa, Zanzibar — trading gold and ivory across the Indian Ocean, and the birthplace of the Swahili language.',
-    territory: growing(40.0, -6.0, [
-      { year: 800, rx: 1.2, ry: 5.0 },
-      { year: 1300, rx: 1.6, ry: 10.0 },
-      { year: 1500, rx: 1.3, ry: 7.0 },
-    ], { seed: 871, rotate: 10, irregularity: 0.2 }),
+    territory: growing(39.8, -7.5, [
+      { year: 800, rx: 1.6, ry: 5.0 },
+      { year: 1300, rx: 2.2, ry: 11.0 },
+      { year: 1500, rx: 1.8, ry: 8.0 },
+    ], { seed: 871, rotate: -20, irregularity: 0.2 }),
   },
   {
     id: 'great-zimbabwe', name: 'Great Zimbabwe', region: 'africa', start: 1100, end: 1450,

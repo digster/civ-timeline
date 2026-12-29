@@ -1,6 +1,6 @@
 /** The caliphates and the great Islamic empires. */
 import type { CivSource } from '../types';
-import { growing } from '../geometry';
+import { blob, growing, holding, kf } from '../geometry';
 
 export const islamicWorld: CivSource[] = [
   {
@@ -71,13 +71,21 @@ export const islamicWorld: CivSource[] = [
   {
     id: 'ottoman', name: 'Ottoman Empire', region: 'islamic-world', start: 1299, end: 1922,
     summary: 'It took Constantinople in 1453, besieged Vienna twice, and ruled three continents for six centuries before dissolving after the First World War.',
-    territory: growing(32.0, 38.0, [
-      { year: 1299, rx: 2.5, ry: 1.8 },
-      { year: 1453, rx: 9.0, ry: 5.5 },
-      { year: 1683, rx: 20.0, ry: 10.0 },
-      { year: 1900, rx: 11.0, ry: 6.5 },
-      { year: 1922, rx: 6.0, ry: 4.0 },
-    ], { seed: 721, rotate: 8 }),
+    territory: [
+      kf(1299, blob(30.5, 39.9, 1.9, 1.5, { seed: 721 })),
+      kf(1453, blob(29.0, 40.2, 8.0, 4.2, { seed: 721 })),
+      kf(1550, blob(30.0, 41.0, 9.6, 5.4, { seed: 721 })),
+      kf(1683, blob(30.0, 41.2, 9.8, 5.8, { seed: 721 })),
+      kf(1850, blob(30.5, 40.2, 9.0, 4.4, { seed: 721 })),
+      kf(1922, blob(33.5, 39.2, 7.4, 3.2, { seed: 721 })),
+    ],
+    holdings: [
+      holding('Algiers', 1516, 1830, [1516, 4.0, 35.2, 5.5, 1.8]),
+      holding('Syria and Iraq', 1517, 1918, [1517, 37.0, 34.2, 2.4, 2.6], [1550, 40.8, 33.8, 6.2, 3.2]),
+      holding('Egypt', 1517, 1882, [1517, 30.8, 27.6, 3.4, 4.2]),
+      holding('Hejaz', 1517, 1918, [1517, 39.6, 23.0, 1.7, 6.0, 32]),
+      holding('Tripoli and Tunis', 1551, 1912, [1551, 15.0, 31.0, 6.5, 2.6, -10]),
+    ],
   },
   {
     id: 'safavid', name: 'Safavid Empire', region: 'islamic-world', start: 1501, end: 1736,

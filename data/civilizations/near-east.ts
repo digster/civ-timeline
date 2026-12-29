@@ -53,11 +53,11 @@ export const nearEast: CivSource[] = [
   {
     id: 'phoenicia', name: 'Phoenicia', region: 'near-east', start: -1500, end: -330,
     summary: 'Maritime traders of the Levantine coast whose alphabet is the ancestor of Greek, Latin and most scripts written today. Their colonies ringed the Mediterranean.',
-    territory: growing(35.4, 34.0, [
-      { year: -1500, rx: 0.9, ry: 2.2 },
-      { year: -900, rx: 1.2, ry: 3.0 },
-      { year: -330, rx: 0.9, ry: 2.2 },
-    ], { seed: 61, rotate: 12, irregularity: 0.2 }),
+    territory: growing(35.7, 34.0, [
+      { year: -1500, rx: 0.9, ry: 2.0 },
+      { year: -900, rx: 1.1, ry: 2.8 },
+      { year: -330, rx: 0.9, ry: 2.0 },
+    ], { seed: 61, rotate: -14, irregularity: 0.2 }),
   },
   {
     id: 'assyria', name: 'Neo-Assyrian Empire', region: 'near-east', start: -911, end: -609,

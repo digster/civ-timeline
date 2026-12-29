@@ -6,12 +6,21 @@
 import { describe, it, expect } from 'vitest';
 import { geoArea } from 'd3-geo';
 import { allCivilizations, events, eras } from '../data/index';
-import { validateDataset } from '../src/data/loader';
+import { prepare, validateDataset } from '../src/data/loader';
+import { shapesAt, toGeometry } from '../src/geo/territory';
 import { civColor } from '../src/render/palette';
 import { EMBLEM_MAP } from '../data/emblem-map';
+import type { CivSource } from '../data/types';
 import { MOTIFS } from '../scripts/motifs';
 import { bakeDataset, TIMELINE } from '../scripts/bake';
 import { VERTICES } from '../data/geometry';
+
+/** Every keyframe a civilization is drawn from, at home and abroad. */
+const keyframesOf = (c: CivSource) => [
+  ...c.territory.map((kf) => ({ ...kf, where: `${c.id} @ ${kf.year}` })),
+  ...(c.holdings ?? []).flatMap((h) =>
+    h.territory.map((kf) => ({ ...kf, where: `${c.id} / ${h.name} @ ${kf.year}` }))),
+];
 
 describe('dataset integrity', () => {
   it('passes the same validator the browser uses', () => {
@@ -88,15 +97,12 @@ describe('dataset integrity', () => {
   it('winds every territory ring clockwise for d3-geo', () => {
     const HEMISPHERE = 2 * Math.PI;
     for (const c of allCivilizations) {
-      for (const kf of c.territory) {
-        const polygon = {
-          type: 'Polygon' as const,
-          coordinates: kf.rings.map((r) => [...r, r[0]]),
-        };
-        const area = geoArea(polygon);
-        expect(area, `${c.id} @ ${kf.year} is inverted (area ${area.toFixed(2)})`)
-          .toBeLessThan(HEMISPHERE);
-        expect(area, `${c.id} @ ${kf.year} is degenerate`).toBeGreaterThan(0);
+      for (const { rings, where } of keyframesOf(c)) {
+        for (const ring of rings) {
+          const area = geoArea(toGeometry([ring]));
+          expect(area, `${where} is inverted (area ${area.toFixed(2)})`).toBeLessThan(HEMISPHERE);
+          expect(area, `${where} is degenerate`).toBeGreaterThan(0);
+        }
       }
     }
   });
@@ -107,9 +113,9 @@ describe('dataset integrity', () => {
    */
   it('keeps generated rings at a constant vertex count so keyframes can morph', () => {
     for (const c of allCivilizations) {
-      for (const kf of c.territory) {
-        for (const ring of kf.rings) {
-          expect(ring.length, `${c.id} @ ${kf.year}`).toBe(VERTICES);
+      for (const { rings, where } of keyframesOf(c)) {
+        for (const ring of rings) {
+          expect(ring.length, where).toBe(VERTICES);
         }
       }
     }
@@ -123,10 +129,10 @@ describe('dataset integrity', () => {
    */
   it('does not squash territories against the antimeridian', () => {
     for (const c of allCivilizations) {
-      for (const kf of c.territory) {
-        for (const ring of kf.rings) {
+      for (const { rings, where } of keyframesOf(c)) {
+        for (const ring of rings) {
           const clamped = ring.filter(([lon]) => Math.abs(lon) >= 179.8).length;
-          expect(clamped, `${c.id} @ ${kf.year} is squashed at the antimeridian`)
+          expect(clamped, `${where} is squashed at the antimeridian`)
             .toBeLessThanOrEqual(2);
         }
       }
@@ -162,5 +168,26 @@ describe('dataset integrity', () => {
     for (let i = 1; i < eras.length; i++) {
       expect(eras[i].start).toBe(eras[i - 1].end);
     }
+  });
+
+  /**
+   * REGRESSION: overseas empires were drawn as their homeland alone. The British
+   * Empire covered a third of a percent of the world's land at a date when its
+   * own summary says a quarter.
+   */
+  it.each([
+    ['britain-empire', 1920, 20, 28],   // historically about 24%
+    ['spain-empire', 1790, 8, 15],      // about 9-13%, depending on the claims counted
+    ['portugal-empire', 1800, 4, 9],    // about 7%
+    ['russia', 1900, 13, 19],           // about 15%
+  ])('draws %s in %i at a believable size', (id, year, least, most) => {
+    const { byId } = prepare(validateDataset(JSON.parse(JSON.stringify(bakeDataset()))));
+    const EARTH_RADIUS_KM = 6371;
+    const LAND_KM2 = 149e6;
+    const km2 = shapesAt(byId.get(id)!, year)
+      .reduce((sum, s) => sum + geoArea(toGeometry(s.rings)) * EARTH_RADIUS_KM ** 2, 0);
+    const share = (100 * km2) / LAND_KM2;
+    expect(share).toBeGreaterThan(least);
+    expect(share).toBeLessThan(most);
   });
 });
