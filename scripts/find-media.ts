@@ -71,7 +71,22 @@ function stripHtml(s: string): string {
     .slice(0, 120);
 }
 
-export async function search(query: string, limit = 12): Promise<Candidate[]> {
+/** Commons' own search filter for "CC0 or public domain". */
+const FREE_ONLY = 'haswbstatement:P275=Q6938433|P6216=Q19652';
+
+/**
+ * Public-domain candidates for a query, best match first.
+ *
+ * Most of Commons is CC-BY-SA, so a plain search often has nothing usable in its
+ * first pages. Then ask again for free files only. That is not the first choice
+ * because it relies on structured data, which many older files lack.
+ */
+export async function search(query: string): Promise<Candidate[]> {
+  const plain = await searchOnce(query, 40);
+  return plain.length > 0 ? plain : searchOnce(`${query} ${FREE_ONLY}`, 40);
+}
+
+async function searchOnce(query: string, limit: number): Promise<Candidate[]> {
   const url = new URL(API);
   url.search = new URLSearchParams({
     action: 'query', format: 'json',
@@ -85,7 +100,10 @@ export async function search(query: string, limit = 12): Promise<Candidate[]> {
   const pages = data?.query?.pages ?? {};
 
   const out: Candidate[] = [];
-  for (const page of Object.values<any>(pages)) {
+  // The API keys results by page id. Without this sort the "first" result is the
+  // oldest upload rather than the best match.
+  const ranked = Object.values<any>(pages).sort((a, b) => a.index - b.index);
+  for (const page of ranked) {
     const ii = page.imageinfo?.[0];
     if (!ii) continue;
     const em = ii.extmetadata ?? {};

@@ -63,35 +63,9 @@ const SUBJECT_REJECT: Record<string, string> = {
   lapita: 'returned a distribution map captioned in Persian',
   polynesia: 'returned a modern US Navy photograph of a canoe-building event',
   'dai-viet': 'returned a Dong Son drum, made about a thousand years before Dai Viet; no better candidate found',
-};
-
-/**
- * Chosen by hand where the search kept offering something that looks right and
- * is not. These win over the proposal, so a re-run cannot undo them.
- */
-const HAND_PICKED: Record<string, Candidate> = {
-  // Search returned an English earthenware jug of 1851 decorated in the Assyrian taste.
-  assyria: {
-    title: "File:Lamassu - Palace of Sargon II, Khorsabad - Oriental Institute Museum, University of Chicago - DSC07525.JPG",
-    license: "cc0",
-    licenseName: "CC0",
-    artist: "Daderot",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:Lamassu_-_Palace_of_Sargon_II,_Khorsabad_-_Oriental_Institute_Museum,_University_of_Chicago_-_DSC07525.JPG",
-    thumbUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Lamassu_-_Palace_of_Sargon_II%2C_Khorsabad_-_Oriental_Institute_Museum%2C_University_of_Chicago_-_DSC07525.JPG/960px-Lamassu_-_Palace_of_Sargon_II%2C_Khorsabad_-_Oriental_Institute_Museum%2C_University_of_Chicago_-_DSC07525.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    width: 5472,
-    height: 3648,
-  },
-  // Search returned the grave goods of Philip II of Macedon, from Vergina in Greece.
-  scythians: {
-    title: "File:Pektoral111.JPG",
-    license: "pd",
-    licenseName: "Public domain",
-    artist: "Terminator",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:Pektoral111.JPG",
-    thumbUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Pektoral111.JPG/960px-Pektoral111.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    width: 1233,
-    height: 1176,
-  },
+  malacca: 'returned A Famosa, the fortress Portugal built after destroying the sultanate',
+  bangladesh: 'returned press photos of politicians in parliament rather than the building',
+  tamil: 'returned a floor plan of the Shore Temple, unreadable as a badge',
 };
 
 interface Candidate {
@@ -103,11 +77,15 @@ interface Candidate {
 async function main() {
   const proposal = JSON.parse(await readFile(PROPOSED, 'utf8')) as Record<string, Candidate | null>;
 
-  const pinned: Array<Candidate & { civId: string }> = [];
+  // What is already pinned was looked at by a person and stays, whatever the
+  // search says today. To choose again, delete the entry first.
+  const pinned = JSON.parse(await readFile(PINNED, 'utf8')) as Array<Candidate & { civId: string }>;
+  const decided = new Set(pinned.map((p) => p.civId));
   const skipped: string[] = [];
+  let added = 0;
 
-  for (const [civId, proposed] of Object.entries(proposal)) {
-    const candidate = HAND_PICKED[civId] ?? proposed;
+  for (const [civId, candidate] of Object.entries(proposal)) {
+    if (decided.has(civId)) continue;
     if (!candidate) {
       skipped.push(`${civId}: no public-domain candidate found`);
       continue;
@@ -123,11 +101,15 @@ async function main() {
       continue;
     }
     pinned.push({ civId, ...candidate });
+    added++;
   }
 
   await writeFile(PINNED, JSON.stringify(pinned, null, 2) + '\n');
 
-  process.stdout.write(`Pinned ${pinned.length} public-domain images.\n`);
+  process.stdout.write(
+    `Pinned ${added} new public-domain images, ${pinned.length} in all. Look at each one before\n` +
+    `committing: a free licence says nothing about whether the picture is right.\n`,
+  );
   process.stdout.write(`Skipped ${skipped.length} (these keep their SVG emblem):\n`);
   for (const s of skipped) process.stdout.write(`  - ${s}\n`);
 }
