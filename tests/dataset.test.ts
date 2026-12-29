@@ -10,35 +10,12 @@ import { validateDataset } from '../src/data/loader';
 import { civColor } from '../src/render/palette';
 import { EMBLEM_MAP } from '../data/emblem-map';
 import { MOTIFS } from '../scripts/motifs';
-import { SCHEMA_VERSION } from '../src/data/schema';
+import { bakeDataset, TIMELINE } from '../scripts/bake';
 import { VERTICES } from '../data/geometry';
-
-const TIMELINE = { start: -3500, end: 2025 };
-
-/** Rebuild the baked dataset the same way scripts/build-data.ts does. */
-function bake() {
-  const counts = new Map<string, number>();
-  return {
-    version: SCHEMA_VERSION,
-    timeline: TIMELINE,
-    eras,
-    events,
-    civilizations: allCivilizations.map((c) => {
-      const n = counts.get(c.region) ?? 0;
-      counts.set(c.region, n + 1);
-      return {
-        id: c.id, name: c.name, region: c.region, start: c.start, end: c.end,
-        color: civColor(c.region, n),
-        media: { kind: 'emblem' as const, src: `media/emblems/${c.id}.svg` },
-        summary: c.summary, territory: c.territory,
-      };
-    }),
-  };
-}
 
 describe('dataset integrity', () => {
   it('passes the same validator the browser uses', () => {
-    expect(() => validateDataset(JSON.parse(JSON.stringify(bake())))).not.toThrow();
+    expect(() => validateDataset(JSON.parse(JSON.stringify(bakeDataset())))).not.toThrow();
   });
 
   it('has unique civilization ids', () => {

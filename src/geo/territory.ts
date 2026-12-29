@@ -21,6 +21,7 @@
  * keyframes so tier 1 applies. Tier 2 is the safety net, not the target.
  */
 import type { Civilization, Keyframe, LonLat, Ring } from '../data/schema';
+import type { Exit, MappedCivilization } from '../core/lifecycle';
 
 /** A shape ready to draw, with the alpha and scale it should be drawn at. */
 export interface RenderShape {
@@ -110,13 +111,26 @@ export function bracket(frames: Keyframe[], year: number): { a: number; b: numbe
   return { a: last, b: last, t: 0 };
 }
 
+/** Share of a conquest during which the land changes colour before it fades. */
+export const CONQUEST_HOLD = 0.5;
+
+/** Progress through a civilization's exit: 0 until its event begins, then to 1. */
+export function exitProgress(exit: Exit, year: number): number {
+  return Math.min(1, Math.max(0, (year - exit.from) / (exit.to - exit.from)));
+}
+
 /**
  * Life-cycle opacity: fades a civilization in shortly after `start` and out as
  * it approaches `end`, so polities do not pop into and out of existence.
- * Returns 0 outside the lifespan entirely.
+ *
+ * Three cases do not fade on the plain dates (see core/lifecycle.ts): one that
+ * is finished off by an event fades with that event, and one that reaches
+ * either edge of the timeline does not fade at that edge at all.
+ * Returns 0 whenever nothing should be drawn.
  */
-export function lifecycleAlpha(civ: Civilization, year: number): number {
-  if (year < civ.start || year > civ.end) return 0;
+export function lifecycleAlpha(civ: MappedCivilization, year: number): number {
+  const { visibleFrom, visibleTo, fadesIn, ongoing, exit } = civ.lifecycle;
+  if (year < visibleFrom || year > visibleTo) return 0;
 
   // Guard against fade windows longer than the civilization itself (short-lived
   // polities like the Rashidun Caliphate), which would otherwise never reach
@@ -129,22 +143,37 @@ export function lifecycleAlpha(civ: Civilization, year: number): number {
   // never be completely invisible, or the map is blank at the timeline start
   // (and at every civilization's founding frame). The falling edge has NO
   // floor, so a civilization still fades out completely at its end.
-  const rising = birth <= 0 ? 1 : Math.max(BIRTH_FLOOR, smoothstep((year - civ.start) / birth));
-  const falling = death <= 0 ? 1 : smoothstep((civ.end - year) / death);
+  const rising = !fadesIn || birth <= 0
+    ? 1
+    : Math.max(BIRTH_FLOOR, smoothstep((year - civ.start) / birth));
+
+  let falling = 1;
+  if (exit) {
+    const p = exitProgress(exit, year);
+    // Conquered land takes the victor's colour first and only then gives way to
+    // the victor's own territory; a collapse just comes apart from the start.
+    falling = exit.cause === 'conquest'
+      ? 1 - smoothstep((p - CONQUEST_HOLD) / (1 - CONQUEST_HOLD))
+      : 1 - smoothstep(p);
+  } else if (!ongoing && death > 0) {
+    falling = smoothstep((civ.end - year) / death);
+  }
   return Math.min(rising, falling);
 }
 
 /**
  * Produce the drawable shapes for a civilization at `year`.
  *
- * Returns an empty array outside its lifespan, one shape when morphing or
+ * Returns an empty array when it is not on the map, one shape when morphing or
  * resting on a keyframe, and two shapes mid cross-dissolve.
  */
-export function shapesAt(civ: Civilization, year: number): RenderShape[] {
+export function shapesAt(civ: MappedCivilization, year: number): RenderShape[] {
   const alpha = lifecycleAlpha(civ, year);
-  if (alpha <= 0) return [];
+  return alpha <= 0 ? [] : interpolate(civ.territory, year, alpha);
+}
 
-  const frames = civ.territory;
+/** Shapes at `year` regardless of lifespan, clamped to the authored keyframes. */
+function interpolate(frames: Keyframe[], year: number, alpha: number): RenderShape[] {
   const { a, b, t } = bracket(frames, year);
 
   // Resting on (or clamped to) a single keyframe.
@@ -168,10 +197,14 @@ export function shapesAt(civ: Civilization, year: number): RenderShape[] {
   ];
 }
 
-/** Representative map position for a civilization at `year` (for emblems/labels). */
-export function anchorAt(civ: Civilization, year: number): LonLat | null {
-  const shapes = shapesAt(civ, year);
-  if (shapes.length === 0) return null;
+/**
+ * Representative map position for a civilization (for emblems, labels and event
+ * marks). Always answers: outside its lifespan this is the last known position,
+ * because an event outlives the civilization it destroys and still needs
+ * somewhere to be drawn.
+ */
+export function anchorAt(civ: Civilization, year: number): LonLat {
+  const shapes = interpolate(civ.territory, year, 1);
   // Use the most opaque shape so the emblem tracks the dominant form mid-dissolve.
   let best = shapes[0];
   for (const s of shapes) if (s.alpha > best.alpha) best = s;

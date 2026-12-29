@@ -10,7 +10,7 @@
 import './styles/main.css';
 
 import { Clock } from './core/clock';
-import { TimeScale, formatYear } from './core/timescale';
+import { TimeScale, eraAt, formatYear } from './core/timescale';
 import { createViewStore } from './core/store';
 import { EventIndex, buildOverrides } from './core/eventState';
 import { loadDataset, type LoadedData } from './data/loader';
@@ -26,7 +26,6 @@ import { Legend } from './ui/legend';
 import { Inspector } from './ui/inspector';
 import { EventBanner } from './ui/banner';
 import { renderCredits } from './ui/credits';
-import type { Civilization } from './data/schema';
 
 /** Vite injects the Pages base path here; assets must be requested relative to it. */
 const BASE = import.meta.env.BASE_URL;
@@ -48,7 +47,7 @@ async function main() {
     return;
   }
 
-  const { dataset, byId, activeIndex } = data;
+  const { dataset, byId, livingIndex, visibleIndex } = data;
 
   // ---- Core state ----
   const scale = new TimeScale();
@@ -129,13 +128,13 @@ async function main() {
 
     basemap.draw(stage.layers.basemap, projection, DARK_THEME, stage.dpr);
 
-    const active = activeIndex.at(year);
+    const visible = visibleIndex.at(year);
     const activeEvents = eventIndex.activeAt(year);
-    const overrides = buildOverrides(activeEvents, (id) => byId.get(id)?.color);
+    const overrides = buildOverrides(activeEvents, (id) => byId.get(id), year);
     const focusId = state.hoveredId ?? state.selectedId;
 
     drawTerritories(
-      stage.layers.territory, projection, active, year,
+      stage.layers.territory, projection, visible, year,
       overrides, state.selectedId, state.hoveredId,
     );
 
@@ -145,21 +144,16 @@ async function main() {
       (id) => byId.get(id)?.color ?? '#ffffff',
     );
 
-    labels.update(active, year, projection, focusId);
-    legend.update(active, focusId);
+    labels.update(visible, year, projection, focusId);
+    legend.update(livingIndex.at(year), focusId);
     banner.update(activeEvents);
 
     yearValue.textContent = formatYear(year);
-    eraLabel.textContent = eraFor(year);
+    eraLabel.textContent = eraAt(dataset.eras, year)?.label ?? '';
 
     const focused = focusId ? byId.get(focusId) : undefined;
     if (focused) inspector.show(focused, year);
     else inspector.hide();
-  }
-
-  function eraFor(year: number): string {
-    const era = dataset.eras.find((e) => year >= e.start && year < e.end);
-    return era?.label ?? '';
   }
 
   clock.subscribe(() => requestRender());
@@ -265,7 +259,7 @@ async function main() {
       const rect = root.getBoundingClientRect();
       const hit = pickCivilization(
         stage.layers.territory, projection,
-        activeIndex.at(clock.year), clock.year,
+        visibleIndex.at(clock.year), clock.year,
         ev.clientX - rect.left, ev.clientY - rect.top,
       );
       view.set({ selectedId: hit ? hit.id : null });
@@ -290,9 +284,9 @@ async function main() {
       if (panning) return;
       if ((ev.target as HTMLElement).closest('.civ-badge')) return;
       const rect = root.getBoundingClientRect();
-      const hit: Civilization | null = pickCivilization(
+      const hit = pickCivilization(
         stage.layers.territory, projection,
-        activeIndex.at(clock.year), clock.year,
+        visibleIndex.at(clock.year), clock.year,
         ev.clientX - rect.left, ev.clientY - rect.top,
       );
       const id = hit ? hit.id : null;

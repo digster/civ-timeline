@@ -8,7 +8,8 @@
  * Every draw here goes through an explicit `Path2D` rather than the canvas
  * context's implicit current path — see geo/path2d.ts for why that matters.
  */
-import type { Civilization, Ring } from '../../data/schema';
+import type { Ring } from '../../data/schema';
+import type { MappedCivilization } from '../../core/lifecycle';
 import type { MapProjection } from '../../geo/projection';
 import { shapesAt, centroid } from '../../geo/territory';
 import { rgba, mixHex } from '../palette';
@@ -53,7 +54,7 @@ function toPolygon(rings: Ring[]): GeoJSON.Polygon {
 export function drawTerritories(
   ctx: CanvasRenderingContext2D,
   projection: MapProjection,
-  civs: Civilization[],
+  civs: MappedCivilization[],
   year: number,
   overrides: OverrideMap,
   selectedId: string | null,
@@ -175,11 +176,11 @@ function fillHatched(
 export function pickCivilization(
   ctx: CanvasRenderingContext2D,
   projection: MapProjection,
-  civs: Civilization[],
+  civs: MappedCivilization[],
   year: number,
   px: number,
   py: number,
-): Civilization | null {
+): MappedCivilization | null {
   // Iterate in reverse so the last-drawn (topmost) territory wins.
   for (let i = civs.length - 1; i >= 0; i--) {
     const civ = civs[i];

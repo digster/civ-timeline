@@ -160,7 +160,7 @@ export const events: CivEvent[] = [
     label: 'Shah Ismail makes Twelver Shia Islam the state religion of Iran' },
   // Fought by the Deccan Sultanates, which are not modelled separately here;
   // rendered as Vijayanagara's collapse rather than crediting the wrong power.
-  { id: 'talikota', year: 1565, type: 'collapse', visualDuration: 80, actors: ['vijayanagara'],
+  { id: 'talikota', year: 1565, type: 'collapse', visualDuration: 90, actors: ['vijayanagara'],
     label: 'Vijayanagara is destroyed after defeat at Talikota' },
   { id: 'vienna-siege', year: 1683, type: 'war', visualDuration: 60, actors: ['ottoman', 'hre'],
     label: 'The Ottoman siege of Vienna fails, marking the high tide of expansion' },
@@ -189,7 +189,7 @@ export const events: CivEvent[] = [
   // only European power in the dataset. Kept as a single-actor event instead.
   { id: 'ethiopia-independent', year: 1896, type: 'founding', visualDuration: 70, actors: ['ethiopia'],
     label: 'Ethiopia defeats an Italian invasion at Adwa and stays independent' },
-  { id: 'decolonisation', year: 1960, type: 'conversion', visualDuration: 120,
+  { id: 'decolonisation', year: 1960, type: 'conversion', visualDuration: 60,
     actors: ['britain-empire', 'portugal-empire'],
     label: 'Decolonisation: dozens of new states replace the European empires' },
 ];

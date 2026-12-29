@@ -3,23 +3,9 @@ import {
   bracket, isMorphable, lerpRings, shapesAt, lifecycleAlpha, centroid, smoothstep,
 } from '../src/geo/territory';
 import type { Civilization, Keyframe } from '../src/data/schema';
+import { makeCiv, mapped, square } from './fixtures';
 
-const square = (s: number): Keyframe['rings'] => [[[-s, -s], [s, -s], [s, s], [-s, s]]];
-
-function civ(over: Partial<Civilization> = {}): Civilization {
-  return {
-    id: 'test', name: 'Test', region: 'europe',
-    start: -1000, end: 0, color: '#fff',
-    media: { kind: 'emblem', src: 'x.svg' },
-    summary: 'x',
-    territory: [
-      { year: -1000, rings: square(1) },
-      { year: -500, rings: square(3) },
-      { year: 0, rings: square(2) },
-    ],
-    ...over,
-  };
-}
+const civ = (over: Partial<Civilization> = {}) => mapped(makeCiv(over));
 
 describe('bracket', () => {
   const frames: Keyframe[] = [

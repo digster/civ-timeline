@@ -30,6 +30,17 @@ async function paintedPixels(page: Page, layer: string): Promise<number> {
   }, layer);
 }
 
+/** Move the timeline to a multiple of ten years, using the scrubber's own keys. */
+async function seekTo(page: Page, year: number): Promise<void> {
+  await page.locator('#scrubber').focus();
+  await page.keyboard.press('Home');
+  let left = year - (-3500);
+  for (const [step, key] of [[500, 'PageUp'], [100, 'Shift+ArrowRight'], [10, 'ArrowRight']] as const) {
+    for (; left >= step; left -= step) await page.keyboard.press(key);
+  }
+  expect(await currentYear(page)).toBe(year);
+}
+
 test.beforeEach(async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -151,11 +162,33 @@ test('credits panel opens and reports provenance', async ({ page }) => {
   await expect(credits).toContainText('stylised approximations');
 });
 
-test('playing to the end stops cleanly at 2025', async ({ page }) => {
+test('pressing play at the end restarts from the beginning', async ({ page }) => {
   await page.locator('#scrubber').focus();
   await page.keyboard.press('End');
   await page.locator('#play').click();
-  // Play() from the end restarts at the beginning rather than doing nothing.
-  expect(await currentYear(page)).toBe(-3500);
+  // The clock is already running by the time we read it, so allow a head start.
+  expect(await currentYear(page)).toBeLessThan(-3300);
   await page.locator('#play').click();
+});
+
+/**
+ * REGRESSION: at each of these years the chip announced an ending while the
+ * events layer stayed blank, because the subject had already left the map.
+ */
+for (const [year, label] of [
+  [-1160, 'Hittite Empire'], [-130, 'Carthage'], [500, 'last western Roman emperor'], [1830, 'Marathas'],
+] as const) {
+  test(`draws the fall announced in ${Math.abs(year)} ${year < 0 ? 'BCE' : 'CE'}`, async ({ page }) => {
+    await seekTo(page, year);
+    await expect(page.locator('#event-banner')).toContainText(label);
+    await expect.poll(() => paintedPixels(page, 'events')).toBeGreaterThan(0);
+  });
+}
+
+test('living civilizations are still on the map today', async ({ page }) => {
+  await page.locator('#scrubber').focus();
+  await page.keyboard.press('End');
+  await expect(page.locator('#era-label')).toHaveText('Modern');
+  await expect.poll(() => paintedPixels(page, 'territory')).toBeGreaterThan(500);
+  await expect(page.locator('.civ-badge:visible').first()).toHaveCSS('opacity', '1');
 });

@@ -11,6 +11,7 @@
  * breathe; dense eras get room to separate. The mapping stays monotonic and
  * exactly invertible, so dragging the scrubber is still frame-accurate.
  */
+import type { Era } from '../data/schema';
 
 export interface TimeSegment {
   /** Inclusive start year (negative = BCE). */
@@ -109,6 +110,12 @@ export class TimeScale {
   fromPixel(px: number, width: number): number {
     return width <= 0 ? this.start : this.fromFraction(px / width);
   }
+}
+
+/** The era containing `year`. The last era also owns the final year. */
+export function eraAt(eras: readonly Era[], year: number): Era | undefined {
+  return eras.find((e) => year >= e.start && year < e.end)
+    ?? eras.find((e) => year === e.end);
 }
 
 /** Format a year for display: -1200 -> "1200 BCE", 1492 -> "1492 CE". */

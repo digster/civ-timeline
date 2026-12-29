@@ -10,7 +10,8 @@
  * inspector reports, so nothing false is asserted about the history.
  */
 import type { CivEvent } from '../data/schema';
-import { smoothstep } from '../geo/territory';
+import { CONQUEST_HOLD, exitProgress, smoothstep } from '../geo/territory';
+import type { MappedCivilization } from './lifecycle';
 
 export interface ActiveEvent {
   event: CivEvent;
@@ -49,7 +50,11 @@ export class EventIndex {
     this.maxDuration = events.reduce((m, e) => Math.max(m, e.visualDuration), 0);
   }
 
-  /** All events whose animation window contains `year`. */
+  /**
+   * All events whose animation window contains `year`, from the true year itself
+   * even though the marks are still fading in: the event chip must already be
+   * showing when a viewer lands exactly on the date.
+   */
   activeAt(year: number): ActiveEvent[] {
     const out: ActiveEvent[] = [];
     // Events can only be active if they started within maxDuration years back.
@@ -60,9 +65,7 @@ export class EventIndex {
       if (event.year < lowerBound) continue; // started too long ago
       const t = (year - event.year) / event.visualDuration;
       if (t < 0 || t >= 1) continue;
-      const intensity = envelope(t);
-      if (intensity <= 0) continue;
-      out.push({ event, t, intensity });
+      out.push({ event, t, intensity: envelope(t) });
     }
     return out;
   }
@@ -84,7 +87,8 @@ export interface CivOverride {
  */
 export function buildOverrides(
   active: ActiveEvent[],
-  colorOf: (civId: string) => string | undefined,
+  civOf: (civId: string) => MappedCivilization | undefined,
+  year: number,
 ): Map<string, CivOverride> {
   const map = new Map<string, CivOverride>();
   const get = (id: string): CivOverride => {
@@ -93,14 +97,20 @@ export function buildOverrides(
     return o;
   };
 
-  for (const { event, t, intensity } of active) {
+  for (const { event, intensity } of active) {
     switch (event.type) {
       case 'conquest': {
-        // The loser's land bleeds toward the victor's colour.
+        // The loser's land bleeds toward the victor's colour. It stays that way
+        // if this was the end, and recovers if the loser survived, so the
+        // colour never snaps back when the event finishes.
         const [victor, loser] = event.actors;
-        if (!victor || !loser) break;
-        const color = colorOf(victor);
-        if (color) get(loser).colorMix = { color, t: smoothstep(t) };
+        const color = civOf(victor)?.color;
+        const exit = civOf(loser)?.lifecycle.exit;
+        if (!color) break;
+        const t = exit?.eventId === event.id
+          ? smoothstep(exitProgress(exit, year) / CONQUEST_HOLD)
+          : intensity * 0.85;
+        get(loser).colorMix = { color, t };
         break;
       }
       case 'war': {
@@ -113,10 +123,11 @@ export function buildOverrides(
       }
       case 'collapse': {
         const [subject] = event.actors;
-        if (!subject) break;
+        // A final collapse already fades through the lifecycle; dimming it here
+        // as well would hide it early. This is for the ones that recovered.
+        if (civOf(subject)?.lifecycle.exit?.eventId === event.id) break;
         const o = get(subject);
-        // Accelerating fade, so the end of an empire visibly gives way.
-        o.alphaScale = Math.min(o.alphaScale ?? 1, 1 - smoothstep(t) * 0.75);
+        o.alphaScale = Math.min(o.alphaScale ?? 1, 1 - intensity * 0.6);
         break;
       }
       case 'conversion': {

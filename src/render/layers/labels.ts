@@ -9,7 +9,7 @@
  * of DOM nodes every frame would thrash layout. Each badge is keyed by
  * civilization id and only moved (via transform) once it exists.
  */
-import type { Civilization } from '../../data/schema';
+import type { MappedCivilization } from '../../core/lifecycle';
 import type { MapProjection } from '../../geo/projection';
 import { anchorAt, lifecycleAlpha, shapesAt } from '../../geo/territory';
 
@@ -18,7 +18,7 @@ const LABEL_W = 62;
 const LABEL_H = 20;
 
 /** Rough lon/lat extent of a civilization, used to rank label priority. */
-function extentOf(civ: Civilization, year: number): number {
+function extentOf(civ: MappedCivilization, year: number): number {
   let best = 0;
   for (const shape of shapesAt(civ, year)) {
     for (const ring of shape.rings) {
@@ -58,7 +58,7 @@ export class LabelLayer {
     this.callbacks = callbacks;
   }
 
-  private create(civ: Civilization): Badge {
+  private create(civ: MappedCivilization): Badge {
     const el = document.createElement('div');
     el.className = 'civ-badge';
     el.style.color = civ.color;
@@ -96,7 +96,7 @@ export class LabelLayer {
   }
 
   /** Position badges for the civilizations alive at `year`. */
-  update(civs: Civilization[], year: number, projection: MapProjection, focusId: string | null): void {
+  update(civs: MappedCivilization[], year: number, projection: MapProjection, focusId: string | null): void {
     const seen = new Set<string>();
 
     // Place larger territories first so that when labels collide in a crowded
@@ -105,12 +105,10 @@ export class LabelLayer {
     const placed: Array<{ x: number; y: number }> = [];
     const candidates = civs
       .map((civ) => {
-        const anchor = anchorAt(civ, year);
-        if (!anchor) return null;
-        const screen = projection.project(anchor);
-        if (!screen) return null;
         const alpha = lifecycleAlpha(civ, year);
         if (alpha <= 0.06) return null;
+        const screen = projection.project(anchorAt(civ, year));
+        if (!screen) return null;
         return { civ, screen, alpha, extent: extentOf(civ, year) };
       })
       .filter((c): c is NonNullable<typeof c> => c !== null)
