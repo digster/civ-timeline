@@ -118,11 +118,13 @@ export function eraAt(eras: readonly Era[], year: number): Era | undefined {
     ?? eras.find((e) => year === e.end);
 }
 
-/** Format a year for display: -1200 -> "1200 BCE", 1492 -> "1492 CE". */
+/**
+ * Format a year for display: -1200 -> "1200 BCE", 1492 -> "1492 CE".
+ * Years take no thousands separator, and there is no year zero.
+ */
 export function formatYear(year: number): string {
   const y = Math.round(year);
-  if (y < 0) return `${Math.abs(y).toLocaleString()} BCE`;
-  return `${y.toLocaleString()} CE`;
+  return y < 0 ? `${-y} BCE` : `${Math.max(1, y)} CE`;
 }
 
 /** Compact form for dense axis ticks: -1200 -> "1200BC", 1492 -> "1492". */

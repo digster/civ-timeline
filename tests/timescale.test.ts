@@ -74,8 +74,14 @@ describe('TimeScale', () => {
 
 describe('formatYear', () => {
   it('labels BCE and CE correctly', () => {
-    expect(formatYear(-1200)).toBe('1,200 BCE');
-    expect(formatYear(1492)).toBe('1,492 CE');
-    expect(formatYear(-3500.7)).toBe('3,501 BCE');
+    expect(formatYear(-1200)).toBe('1200 BCE');
+    expect(formatYear(1492)).toBe('1492 CE');
+    expect(formatYear(-3500.7)).toBe('3501 BCE');
+  });
+
+  it('has no year zero', () => {
+    expect(formatYear(-0.4)).toBe('1 CE');
+    expect(formatYear(0)).toBe('1 CE');
+    expect(formatYear(-1)).toBe('1 BCE');
   });
 });
